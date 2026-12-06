@@ -8,17 +8,6 @@
 <p align="center">
   An intelligent development environment combining AI conversations, specialized agents, project organization, workflow management and developer productivity tools.
 </p>
-
-<p align="center">
-  ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-  ![Vite](https://img.shields.io/badge/Vite-Frontend-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-  ![Python](https://img.shields.io/badge/Python-Backend-3776AB?style=for-the-badge&logo=python&logoColor=white)
-  ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-  ![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
-</p>
-
----
-
 ## 🚀 Overview
 
 **8Berries 2.0** is an AI-powered development workspace designed to bring intelligent assistance and software development productivity into one unified environment.
