@@ -1,0 +1,38 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
+
+WORKSPACE = Path(
+    os.getenv("WORKSPACE_ROOT", "./workspace")
+).resolve()
+
+WORKSPACE.mkdir(parents=True, exist_ok=True)
+
+DATABASE_PATH = WORKSPACE / "8berries.db"
+
+CONFIG = {
+    "provider": "gemini",
+    "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
+    "model": os.getenv(
+        "GEMINI_MODEL",
+        "gemini-3.5-flash-lite"
+    ),
+    "workspace": WORKSPACE,
+    "origins": [
+        x.strip()
+        for x in os.getenv(
+            "FRONTEND_ORIGINS",
+            "http://localhost:5173"
+        ).split(",")
+        if x.strip()
+    ],
+    "max_steps": int(os.getenv("MAX_TOOL_STEPS", "10")),
+    "database_path": DATABASE_PATH,
+    "scheduler_timezone": os.getenv(
+        "SCHEDULER_TIMEZONE",
+        "Asia/Kolkata"
+    ),
+    "scheduler_enabled": True
+}
