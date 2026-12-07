@@ -51,14 +51,17 @@ logger = logging.getLogger("8berries.api")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_database(CONFIG["database_path"])
-    initialize_scheduler(CONFIG)
 
-    logger.info("8Berries scheduler started")
+    if CONFIG["scheduler_enabled"]:
+        initialize_scheduler(CONFIG)
+        logger.info("8Berries scheduler started")
 
-    yield
-
-    shutdown_scheduler()
-    logger.info("8Berries scheduler stopped")
+    try:
+        yield
+    finally:
+        if CONFIG["scheduler_enabled"]:
+            shutdown_scheduler()
+            logger.info("8Berries scheduler stopped")
 
 library = Library(CONFIG["workspace"])
 app = FastAPI(

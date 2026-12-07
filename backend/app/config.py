@@ -1,11 +1,20 @@
+
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
+IS_VERCEL = os.getenv("VERCEL") == "1"
+
+DEFAULT_WORKSPACE = (
+    "/tmp/8berries-workspace"
+    if IS_VERCEL
+    else "./workspace"
+)
+
 WORKSPACE = Path(
-    os.getenv("WORKSPACE_ROOT", "./workspace")
+    os.getenv("WORKSPACE_ROOT", DEFAULT_WORKSPACE)
 ).resolve()
 
 WORKSPACE.mkdir(parents=True, exist_ok=True)
@@ -20,20 +29,21 @@ CONFIG = {
         "gemini-3.5-flash-lite"
     ),
     "workspace": WORKSPACE,
-    
-"origins": [
-    x.strip().rstrip("/")
-    for x in os.getenv(
-        "FRONTEND_ORIGINS",
-        "http://localhost:5173,https://8berries-2-0.vercel.app"
-    ).split(",")
-    if x.strip()
-],
+    "origins": [
+        x.strip().rstrip("/")
+        for x in os.getenv(
+            "FRONTEND_ORIGINS",
+            "http://localhost:5173,https://8berries-2-0.vercel.app"
+        ).split(",")
+        if x.strip()
+    ],
     "max_steps": int(os.getenv("MAX_TOOL_STEPS", "10")),
     "database_path": DATABASE_PATH,
     "scheduler_timezone": os.getenv(
         "SCHEDULER_TIMEZONE",
         "Asia/Kolkata"
     ),
-    "scheduler_enabled": True
+    "scheduler_enabled": (
+        os.getenv("SCHEDULER_ENABLED", "false").lower() == "true"
+    )
 }
