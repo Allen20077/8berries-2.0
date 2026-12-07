@@ -643,8 +643,23 @@ async function loadModels() {
     setError("");
     setConnectionStatus("checking");
 
-    const response = await fetch(`${API}/api/models`);
-    const data = await response.json();
+const response = await fetch(`${API}/api/models`);
+
+const responseText = await response.text();
+
+let data;
+
+try {
+  data = JSON.parse(responseText);
+} catch {
+  throw new Error(
+    `Backend returned non-JSON response (${response.status}): ${responseText.slice(0, 300)}`
+  );
+}
+
+if (!response.ok) {
+  throw new Error(data.detail || "Could not load models");
+}
 
     if (!response.ok) {
       throw new Error(data.detail || "Could not load models");
