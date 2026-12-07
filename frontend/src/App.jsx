@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-const API = "http://127.0.0.1:8000";
+const API = (
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
 import ConfirmModal from "./components/ConfirmModal";
 const DEFAULT_AGENTS = [
   { id: "8Berries", name: "8Berries", icon: "✦", description: "Coordinates tasks between agents", status: "active" },

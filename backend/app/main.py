@@ -1,4 +1,5 @@
-
+from google import genai
+from google.genai import types
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -13,7 +14,6 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
-from .feature_routes import router as feature_router
 from .config import CONFIG
 from .library import Library
 from .agent import execute_agent
@@ -517,9 +517,6 @@ async def get_projects():
 
     return {"projects": results}
 
-
-@app.delete("/api/projects/{project_name}")
-async def delete_project(project_name: str):
     # Validate project name
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]*", project_name):
         raise HTTPException(400, "Invalid project name")
