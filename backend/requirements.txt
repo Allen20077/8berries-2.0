@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn[standard]
+google-genai
+python-dotenv
+pydantic
+python-multipart
+pypdf
+python-docx
+openpyxl
+APScheduler
