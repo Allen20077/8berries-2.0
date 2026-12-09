@@ -24,10 +24,7 @@ DATABASE_PATH = WORKSPACE / "8berries.db"
 CONFIG = {
     "provider": "gemini",
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
-    "model": os.getenv(
-        "GEMINI_MODEL",
-        "gemini-3.5-flash-lite"
-    ),
+    "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "workspace": WORKSPACE,
     "origins": [
         x.strip().rstrip("/")
@@ -44,6 +41,7 @@ CONFIG = {
         "Asia/Kolkata"
     ),
     "scheduler_enabled": (
-        os.getenv("SCHEDULER_ENABLED", "false").lower() == "true"
+        not IS_VERCEL
+        and os.getenv("SCHEDULER_ENABLED", "false").lower() == "true"
     )
 }
