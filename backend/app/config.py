@@ -20,10 +20,10 @@ WORKSPACE = Path(
 WORKSPACE.mkdir(parents=True, exist_ok=True)
 
 DATABASE_PATH = WORKSPACE / "8berries.db"
-
 CONFIG = {
     "provider": "gemini",
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
+    "api_key": os.getenv("GEMINI_API_KEY", ""),
     "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "workspace": WORKSPACE,
     "origins": [

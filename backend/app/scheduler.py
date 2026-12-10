@@ -100,8 +100,8 @@ async def execute_scheduled_task(task_id):
     run_id = start_task_run(database_path, task_id)
 
     try:
-        if not _app_config["api_key"]:
-            raise RuntimeError("OM Router API key is not configured.")
+        if not _app_config.get("gemini_api_key"):
+            raise RuntimeError("Gemini API key is not configured.")
 
         result = await execute_agent(
             _app_config,
