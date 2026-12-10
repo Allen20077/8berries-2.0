@@ -7105,3 +7105,546 @@ select:focus-visible {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+/* ==========================================
+   GLOBAL WORKSPACE SCROLLING — ALL PAGES
+========================================== */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.app {
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .app {
+    height: 100dvh;
+  }
+}
+
+/* Sidebar stays independently scrollable */
+.sidebar {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Every non-chat workspace page gets vertical scrolling */
+.main:not(:has(> .chat-area)) {
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Keep the top navigation visible while workspace content scrolls */
+.main:not(:has(> .chat-area)) > .topbar {
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+/* Preserve the existing chat layout and message scrolling */
+.main:has(> .chat-area) {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main > .chat-area {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+/* ==========================================
+   8BERRIES 2.0 — GLOBAL MOBILE RESPONSIVENESS
+   Applies across the entire application
+========================================== */
+
+/* Mobile viewport and overflow */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+body {
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  min-width: 0;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+/* Prevent desktop layout from overflowing */
+.app {
+  width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar {
+  flex-shrink: 0;
+}
+
+/* ==========================================
+   TABLETS — 1024px
+========================================== */
+
+@media (max-width: 1024px) {
+  .page-content {
+    padding: 30px 22px;
+  }
+
+  .agent-grid,
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================
+   MOBILE DRAWER — 700px
+========================================== */
+
+@media (max-width: 700px) {
+  .app {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Sidebar becomes a slide-out drawer */
+  .sidebar {
+    position: fixed !important;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    width: min(290px, 86vw) !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 18px 14px 12px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #091316;
+    box-shadow: 15px 0 45px rgba(0, 0, 0, .4);
+    transition: transform .25s ease;
+  }
+
+  .sidebar.closed {
+    width: min(290px, 86vw) !important;
+    padding: 18px 14px 12px;
+    border: none;
+    transform: translateX(-105%);
+    overflow-y: auto;
+  }
+
+  /* Main workspace uses the full phone width */
+  .main {
+    width: 100%;
+    min-width: 0;
+    height: 100dvh;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Sidebar reopen button becomes the mobile menu button */
+  .reopen-sidebar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 900;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #142b2d;
+    border: 1px solid #31504e;
+    color: #8ae0d4;
+    box-shadow: 0 4px 15px rgba(0,0,0,.25);
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    min-height: 58px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .topbar-title {
+    font-size: 11px;
+    max-width: 55%;
+    gap: 6px;
+  }
+
+  .topbar-subtitle,
+  .topbar-divider {
+    display: none;
+  }
+
+  .model-controls {
+    gap: 5px;
+  }
+
+  .connection-indicator {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .connection-indicator .online-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .model-controls select {
+    max-width: 125px;
+    min-width: 75px;
+    height: 33px;
+    font-size: 10px;
+  }
+
+  /* General workspace pages */
+  .page-content {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 15px 40px;
+    overflow-x: hidden;
+  }
+
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 23px;
+  }
+
+  .page-heading h1 {
+    font-size: 28px;
+    overflow-wrap: anywhere;
+  }
+
+  .page-heading p {
+    font-size: 12px;
+  }
+
+  /* General grids */
+  .agent-grid,
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* General cards */
+  .agent-card,
+  .project-card {
+    min-width: 0;
+    padding: 13px;
+  }
+
+  /* General forms */
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+  }
+
+  /* Tables */
+  table {
+    max-width: 100%;
+  }
+
+  /* Chat */
+  .welcome {
+    padding: 30px 16px;
+  }
+
+  .welcome h1 {
+    font-size: 36px;
+    letter-spacing: -1.5px;
+  }
+
+  .description {
+    font-size: 12px;
+    margin: 15px 0 25px;
+  }
+
+  .suggestions {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .suggestions button {
+    min-height: 65px;
+    padding: 12px;
+  }
+
+  .messages {
+    padding: 20px 13px 30px;
+  }
+
+  .message.user .message-content {
+    max-width: 90%;
+  }
+
+  .message.user .message-text,
+  .message.assistant .message-text {
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .composer-area {
+    padding: 10px 12px 15px;
+  }
+
+  .composer {
+    gap: 8px;
+    padding: 10px;
+    border-radius: 13px;
+  }
+
+  .composer textarea {
+    font-size: 14px;
+    min-height: 42px;
+  }
+
+  .permissions {
+    gap: 10px;
+  }
+
+  .permissions label {
+    font-size: 9px;
+  }
+
+  /* Shared mobile card layouts */
+  .dc-stats,
+  .ac-stats,
+  .an-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dc-layout,
+  .ac-content,
+  .an-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Buttons */
+  button,
+  .primary-button,
+  .secondary-button {
+    touch-action: manipulation;
+  }
+
+  /* Modals */
+  .modal,
+  .modal-content {
+    width: calc(100% - 24px);
+    max-width: 100%;
+    max-height: 85dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ==========================================
+   SMALL PHONES — 480px
+========================================== */
+
+@media (max-width: 480px) {
+  .topbar {
+    min-height: 54px;
+    padding: 0 9px;
+  }
+
+  .topbar-title {
+    font-size: 10px;
+    max-width: 50%;
+  }
+
+  .model-controls select {
+    max-width: 105px;
+    min-width: 65px;
+    font-size: 9px;
+  }
+
+  .page-content {
+    padding: 20px 12px 35px;
+  }
+
+  .page-heading h1 {
+    font-size: 25px;
+  }
+
+  .agent-grid,
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agent-card {
+    min-height: 140px;
+  }
+
+  .dc-page,
+  .ac-page,
+  .an-page {
+    width: 100%;
+    padding: 18px 11px 35px;
+  }
+
+  .dc-header,
+  .ac-header,
+  .an-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dc-header-actions,
+  .ac-header-actions,
+  .an-header-actions {
+    width: 100%;
+  }
+
+  .dc-header-actions .dc-button,
+  .ac-header-actions .ac-button,
+  .an-header-actions .an-button {
+    flex: 1;
+  }
+
+  .dc-stats,
+  .ac-stats,
+  .an-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .dc-panel,
+  .ac-panel,
+  .an-card {
+    padding: 13px;
+  }
+
+  .dc-request-line {
+    grid-template-columns: 1fr;
+  }
+
+  .dc-history-item {
+    flex-wrap: wrap;
+  }
+
+  .dc-response-code {
+    font-size: 10px;
+  }
+
+  .ac-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ac-toolbar-actions,
+  .ac-search {
+    width: 100%;
+  }
+
+  .ac-composer form {
+    grid-template-columns: 1fr;
+  }
+
+  .ac-composer label:nth-child(2) {
+    grid-column: auto;
+  }
+
+  .an-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Keep tables usable with horizontal scrolling */
+  .an-table-wrap,
+  .dc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Footer */
+  .an-footer,
+  .ac-footer,
+  .dc-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+/* ==========================================
+   VERY SMALL PHONES — 360px
+========================================== */
+
+@media (max-width: 360px) {
+  .page-content {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .welcome h1 {
+    font-size: 30px;
+  }
+
+  .dc-stats,
+  .ac-stats,
+  .an-metrics {
+    gap: 6px;
+  }
+
+  .dc-stats article,
+  .ac-stats article,
+  .an-metric {
+    padding: 10px;
+  }
+
+  .dc-stats strong,
+  .ac-stats strong,
+  .an-metric > strong {
+    font-size: 21px;
+  }
+
+  .topbar-title {
+    max-width: 45%;
+  }
+}
