@@ -1,6 +1,7 @@
 from google import genai
 from google.genai import types
 import json
+import base64
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -101,7 +102,80 @@ def serialize_task(task):
     )
 
     return result
+@app.post("/api/images/generate")
+async def generate_image(request: dict):
+    prompt = str(request.get("prompt", "")).strip()
 
+    if not prompt:
+        raise HTTPException(400, "Image prompt is required.")
+
+    if len(prompt) > 4000:
+        raise HTTPException(400, "Image prompt is too long.")
+
+    api_key = CONFIG.get("gemini_api_key")
+
+    if not api_key:
+        raise HTTPException(
+            503,
+            "Gemini API key missing. Check backend/.env"
+        )
+
+    client = genai.Client(api_key=api_key)
+
+    try:
+        response = await client.aio.models.generate_content(
+            model=CONFIG.get(
+                "image_model",
+                "gemini-3.1-flash-lite-image"
+            ),
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_modalities=["TEXT", "IMAGE"]
+            )
+        )
+
+        if not response.candidates:
+            raise HTTPException(
+                502,
+                "Gemini returned no image candidates."
+            )
+
+        for part in response.candidates[0].content.parts:
+            if part.inline_data:
+                image_bytes = part.inline_data.data
+
+                encoded_image = base64.b64encode(
+                    image_bytes
+                ).decode("utf-8")
+
+                mime_type = (
+                    part.inline_data.mime_type or "image/png"
+                )
+
+                return {
+                    "success": True,
+                    "image": f"data:{mime_type};base64,{encoded_image}",
+                    "text": part.text or ""
+                }
+
+        raise HTTPException(
+            502,
+            "Gemini responded without generating an image."
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Image generation failed")
+
+        raise HTTPException(
+            502,
+            "Image generation failed. Check Gemini model access and API configuration."
+        )
+
+    finally:
+        await client.aio.aclose()
 
 def validate_model(model):
     if not CONFIG.get("gemini_api_key"):

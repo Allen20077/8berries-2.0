@@ -1396,7 +1396,15 @@
     }
 
     const attachmentNames = selectedFiles.map((file) => file.name);
+const filesToSend = [...selectedFiles];
 
+const imageAttachments = filesToSend
+  .filter((file) => file.type.startsWith("image/"))
+  .map((file) => ({
+    name: file.name,
+    preview: URL.createObjectURL(file),
+    type: file.type
+  }));
     const userMessage = [
       text,
       attachmentNames.length
@@ -1426,7 +1434,11 @@
 
     const updatedMessages = [
       ...currentMessages,
-      { role: "user", content: userMessage }
+      {
+  role: "user",
+  content: userMessage,
+  attachments: imageAttachments
+}
     ];
 
     setChats((previous) =>
@@ -1452,12 +1464,12 @@
     try {
       let response;
 
-      if (selectedFiles.length > 0) {
-        const formData = new FormData();
+if (filesToSend.length > 0) {
+  const formData = new FormData();
 
-        selectedFiles.forEach((file) => {
-          formData.append("files", file);
-        });
+  filesToSend.forEach((file) => {
+    formData.append("files", file);
+  });
 
         formData.append(
           "instruction",
@@ -1508,7 +1520,8 @@
       );
 
       if (selectedFiles.length > 0) {
-        setSelectedFiles([]);
+      setSelectedFiles([]);
+      setFileError("");
       }
     } catch (err) {
       setError(err.message);
@@ -1898,7 +1911,15 @@
             key={index}
           >
             <div className="message-content">
-  <div className="message-text">
+              <div className="message-text">
+                {message.attachments?.map((attachment, attachmentIndex) => (
+  <img
+    key={`${attachment.name}-${attachmentIndex}`}
+    src={attachment.preview}
+    alt={attachment.name}
+    className="sent-image-preview"
+  />
+))}
     {message.role === "assistant" ? (
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
@@ -3920,10 +3941,47 @@
       ))}
     </div>
   )}
-      <textarea
-        ref={textareaRef}
-        value={input}
-        onChange={(event) => setInput(event.target.value)}
+<textarea
+  ref={textareaRef}
+  value={input}
+  onChange={(event) => setInput(event.target.value)}
+  onPaste={(event) => {
+    const items = Array.from(event.clipboardData?.items || []);
+
+    const pastedImages = items
+      .filter((item) => item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+
+    if (pastedImages.length === 0) return;
+
+    event.preventDefault();
+
+    const maxSize = 15 * 1024 * 1024;
+
+    const validImages = pastedImages
+      .filter((file) => file.size <= maxSize)
+      .map((file, index) => {
+        const extension = file.type.split("/")[1] || "png";
+
+        return new File(
+          [file],
+          `pasted-image-${Date.now()}-${index}.${extension}`,
+          { type: file.type }
+        );
+      });
+
+    if (validImages.length !== pastedImages.length) {
+      setFileError("An image exceeds the 15 MB limit.");
+    } else {
+      setFileError("");
+    }
+
+    setSelectedFiles((previous) => [
+      ...previous,
+      ...validImages
+    ]);
+  }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
