@@ -8231,3 +8231,365 @@ iframe {
 .composer-send.stop-button:hover {
   background: #c9363e !important;
 }
+
+/* ==========================================
+   8BERRIES 2.0 — PREMIUM MORE NAVIGATION
+========================================== */
+
+.sidebar-navigation .more-menu-button {
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #a9c1ba;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.22s ease;
+}
+
+.sidebar-navigation .more-menu-button:hover,
+.sidebar-navigation .more-menu-button.active {
+  background: linear-gradient(
+    110deg,
+    rgba(35, 112, 96, 0.22),
+    rgba(17, 48, 42, 0.35)
+  );
+  border-color: rgba(91, 205, 177, 0.17);
+  color: #83e4ce;
+}
+
+.sidebar-navigation .more-menu-button > span:first-child {
+  color: #70d9c3;
+  font-size: 19px;
+}
+
+.sidebar-navigation .more-chevron {
+  color: #77dcca;
+  transition: transform 0.25s ease;
+}
+
+/* Submenu container */
+.sidebar-navigation .more-submenu {
+  position: relative;
+  margin: 8px 0 12px 12px;
+  padding: 9px 8px 9px 12px;
+  gap: 5px;
+  border-left: 1px solid rgba(93, 205, 179, 0.24);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 49, 42, 0.32),
+    rgba(7, 20, 18, 0.12)
+  );
+  overflow: hidden;
+}
+
+/* Individual navigation items */
+.sidebar-navigation .more-submenu .more-page-item {
+  min-height: 43px !important;
+  height: 43px !important;
+  padding: 0 12px !important;
+  gap: 12px !important;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #91aaa2;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Icon tiles */
+.sidebar-navigation .more-submenu .more-page-item > span:first-child {
+  display: inline-flex !important;
+  flex: 0 0 27px !important;
+  width: 27px !important;
+  height: 27px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(91, 190, 170, 0.13);
+  border-radius: 8px;
+  background: rgba(26, 73, 62, 0.25);
+  color: #75cdb9;
+  font-size: 15px;
+  transition: all 0.2s ease;
+}
+
+/* Hover */
+.sidebar-navigation .more-submenu .more-page-item:hover {
+  background: rgba(47, 132, 111, 0.14);
+  border-color: rgba(91, 205, 177, 0.15);
+  color: #d1f4e9;
+  transform: translateX(3px);
+}
+
+.sidebar-navigation .more-submenu .more-page-item:hover > span:first-child {
+  background: rgba(49, 145, 119, 0.22);
+  border-color: rgba(91, 205, 177, 0.28);
+  color: #8aead3;
+}
+
+/* Selected page */
+.sidebar-navigation .more-submenu .more-page-item.active {
+  position: relative;
+  background: linear-gradient(
+    100deg,
+    rgba(41, 139, 115, 0.25),
+    rgba(22, 76, 63, 0.20)
+  );
+  border-color: rgba(91, 205, 177, 0.24);
+  color: #8cebd5;
+  box-shadow: inset 0 0 15px rgba(52, 173, 140, 0.05);
+}
+
+.sidebar-navigation .more-submenu .more-page-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 4px;
+  background: #63d9bd;
+  box-shadow: 0 0 9px rgba(99, 217, 189, 0.5);
+}
+
+.sidebar-navigation .more-submenu .more-page-item.active > span:first-child {
+  background: rgba(50, 153, 124, 0.25);
+  border-color: rgba(99, 217, 189, 0.3);
+  color: #8cebd5;
+}
+
+/* Keyboard accessibility */
+.sidebar-navigation .more-page-item:focus-visible,
+.sidebar-navigation .more-menu-button:focus-visible {
+  outline: 2px solid #63d9bd;
+  outline-offset: 2px;
+}
+
+/* Smooth submenu appearance */
+.sidebar-navigation .more-submenu {
+  animation: premiumMoreOpen 0.22s ease both;
+}
+
+@keyframes premiumMoreOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   8BERRIES 2.0 — MAIN SIDEBAR NAVIGATION
+   Balanced sizing
+========================================== */
+
+.sidebar-navigation > .side-item:not(.more-menu-button) {
+  min-height: 47px !important;
+  height: 47px !important;
+  width: 100%;
+  padding: 0 14px !important;
+  margin: 4px 0 !important;
+
+  display: flex !important;
+  align-items: center !important;
+  gap: 13px !important;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  color: #a9c1ba;
+  font-size: 14px !important;
+  font-weight: 500;
+
+  transition: all 0.2s ease;
+}
+
+/* Icons */
+.sidebar-navigation > .side-item:not(.more-menu-button) > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  width: 23px !important;
+  min-width: 23px !important;
+  height: 23px !important;
+
+  font-size: 18px !important;
+  color: #79cdbb;
+}
+
+/* Hover */
+.sidebar-navigation > .side-item:not(.more-menu-button):hover {
+  background: rgba(39, 125, 104, 0.17);
+  border-color: rgba(91, 205, 177, 0.14);
+  color: #d5f5eb;
+}
+
+/* Active */
+.sidebar-navigation > .side-item:not(.more-menu-button).active {
+  background: rgba(41, 139, 115, 0.22);
+  border-color: rgba(91, 205, 177, 0.2);
+  color: #8cebd5;
+}
+
+.sidebar-navigation > .side-item:not(.more-menu-button).active > span {
+  color: #8cebd5;
+}
+
+.sidebar-navigation {
+  gap: 3px;
+  padding-top: 6px;
+}
+
+/* ==========================================
+   8BERRIES — LOGO DISPLAY FIX
+========================================== */
+
+.rail-logo {
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  padding: 5px !important;
+  margin: 8px auto 14px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.rail-logo img {
+  display: block !important;
+  width: 46px !important;
+  height: 46px !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+
+  object-fit: contain !important;
+  object-position: center !important;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Expanded authentication logo */
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Expanded sidebar brand logo */
+
+.sidebar .brand .auth-brand.sidebar-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.sidebar-brand .brand-logo {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  object-fit: contain;
+  display: block;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.sidebar-brand .brand-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ==========================================
+   8BERRIES — EXPANDED SIDEBAR BRAND
+========================================== */
+
+.sidebar .brand .auth-brand.sidebar-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 76px;
+  padding: 10px 14px;
+}
+
+.sidebar-brand .brand-logo {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px;
+  object-fit: contain;
+  display: block;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sidebar-brand .brand-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-brand .brand-text h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sidebar-brand .brand-text small {
+  display: block;
+  margin-top: 5px;
+  font-size: 9px;
+  letter-spacing: 1.8px;
+}
+
+/* Collapsed sidebar logo */
+.sidebar-icon-rail .rail-logo {
+  width: 70px !important;
+  height: 70px !important;
+  margin: 0 auto 8px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.sidebar-icon-rail .rail-logo img {
+  width: 64px !important;
+  height: 64px !important;
+  object-fit: contain !important;
+  display: block !important;
+  transform: scale(1.3);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}

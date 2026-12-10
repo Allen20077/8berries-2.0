@@ -3188,12 +3188,18 @@ function stopGeneration() {
     {sidebarOpen ? (
       <>
           <div className="brand">
-            <div className="auth-brand">
+<div className="auth-brand sidebar-brand">
 
-            <div className="brand-text">
-              <h2>8Berries <span>2.0</span></h2>
-              <small>AI DEVELOPMENT WORKSPACE</small>
-            </div>
+  <img
+    src="/8berries-logo.png"
+    alt="8Berries Logo"
+    className="brand-logo"
+  />
+
+  <div className="brand-text">
+    <h2>8Berries <span>2.0</span></h2>
+    <small>AI DEVELOPMENT WORKSPACE</small>
+  </div>
 
             <button
               className="icon-button sidebar-toggle"
