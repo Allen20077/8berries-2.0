@@ -8173,4 +8173,61 @@ iframe {
   object-fit: contain;
   border-radius: 14px;
   margin: 8px 0 12px;
+}.generated-image-preview {
+  display: block;
+  width: min(100%, 640px);
+  height: auto;
+  margin: 14px 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-color, rgba(120, 180, 170, 0.25));
+  object-fit: contain;
+}.composer-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 82px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 100, 100, 0.4);
+  border-radius: 24px;
+  background: rgba(160, 45, 45, 0.18);
+  color: #ff8585;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.composer-stop:hover {
+  background: rgba(200, 55, 55, 0.3);
+}
+/* Stop AI generation button */
+.composer-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 82px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 100, 100, 0.4);
+  border-radius: 24px;
+  background: rgba(160, 45, 45, 0.18);
+  color: #ff8585;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.composer-stop:hover {
+  background: rgba(200, 55, 55, 0.3);
+}.composer-send.stop-button {
+  background: #e5484d !important;
+  color: white !important;
+  cursor: pointer;
+  opacity: 1 !important;
+}
+
+.composer-send.stop-button:hover {
+  background: #c9363e !important;
 }

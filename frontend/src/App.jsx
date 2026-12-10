@@ -329,6 +329,7 @@
     const [models, setModels] = useState([]);
     const [model, setModel] = useState("");
     const [loading, setLoading] = useState(false);
+    const abortControllerRef = useRef(null);
   const [thinkMode, setThinkMode] = useState(false);
     const [voiceMode, setVoiceMode] = useState(false);
     const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -1288,104 +1289,8 @@
       previous.filter((_, fileIndex) => fileIndex !== index)
     );
   }
-    async function sendMessage() {
-      const text = input.trim();
 
-      if (!text || loading) return;
-
-      if (!model) {
-        setError("Select a model before sending a message.");
-        return;
-      }
-
-      let chatId = activeChatId;
-      let currentMessages = messages;
-
-      if (!chatId) {
-        chatId = createId();
-
-        currentMessages = [];
-
-        const newChat = {
-          id: chatId,
-          title: text.slice(0, 40),
-          agentId: activeAgent.id,
-          project: activeProject,
-          messages: [],
-          createdAt: new Date().toISOString()
-        };
-
-        setChats((previous) => [newChat, ...previous]);
-        setActiveChatId(chatId);
-      }
-
-      const updatedMessages = [
-        ...currentMessages,
-        { role: "user", content: text }
-      ];
-
-      setChats((previous) =>
-        previous.map((chat) =>
-          chat.id === chatId
-            ? {
-                ...chat,
-                title:
-                  chat.messages.length === 0
-                    ? text.slice(0, 40)
-                    : chat.title,
-                messages: updatedMessages
-              }
-            : chat
-        )
-      );
-
-      setInput("");
-      setLoading(true);
-      setError("");
-
-      try {
-        const response = await fetch(`${API}/api/agent`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            messages: updatedMessages,
-            model,
-            allow_file_changes: allowWrites,
-            allow_checks: allowChecks
-          })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.detail || "Agent request failed");
-        }
-
-        const finalMessages = [
-          ...updatedMessages,
-          {
-            role: "assistant",
-            content: data.reply || "No response received."
-          }
-        ];
-
-        setChats((previous) =>
-          previous.map((chat) =>
-            chat.id === chatId
-              ? { ...chat, messages: finalMessages }
-              : chat
-          )
-        );
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-  async function sendMessage() {
+async function sendMessage() {
     const text = input.trim();
 
     if ((!text && selectedFiles.length === 0) || loading) return;
@@ -1529,7 +1434,14 @@ if (filesToSend.length > 0) {
       setLoading(false);
     }
   }
+function stopGeneration() {
+  if (abortControllerRef.current) {
+    abortControllerRef.current.abort();
+    abortControllerRef.current = null;
+  }
 
+  setLoading(false);
+}
     function createAgent(event) {
       event.preventDefault();
 
@@ -4062,16 +3974,23 @@ if (filesToSend.length > 0) {
   </button>
 
   <button
-    className="composer-send"
-    onClick={sendMessage}
-    disabled={loading || (!input.trim() && selectedFiles.length === 0)}
-    title="Send message"
+    type="button"
+    className={`composer-send ${loading ? "stop-button" : ""}`}
+    onClick={loading ? stopGeneration : sendMessage}
+    disabled={!loading && !input.trim() && selectedFiles.length === 0}
+    title={loading ? "Stop generating" : "Send message"}
   >
-    <svg viewBox="0 0 24 24" width="22" height="22"
-      fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 19V5M5 12l7-7 7 7" />
-    </svg>
+    {loading ? (
+      <svg viewBox="0 0 24 24" width="20" height="20">
+        <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" width="22" height="22"
+        fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </svg>
+    )}
   </button>
 
       </div>

@@ -12,12 +12,12 @@ import shutil
 from pathlib import Path
 logger = logging.getLogger(__name__) 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from .config import CONFIG
 from .library import Library
-from .agent import execute_agent
+from .agent import execute_agent, execute_agent_stream
 from .feature_routes import router as feature_router
 
 from .database import (
@@ -288,7 +288,7 @@ async def agent(request: AgentRequest):
             "Agent request failed. Check API configuration and model support."
         )
 
-
+@app.post("/api/agent/stream")
 # ==========================================
 # SCHEDULE MANAGEMENT
 # ==========================================
