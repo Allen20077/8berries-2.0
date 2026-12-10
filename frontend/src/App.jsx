@@ -3629,20 +3629,77 @@ function stopGeneration() {
 
         <div className="rail-spacer" />
 
-        <button
-          className="rail-account"
-          onClick={() => setShowAccountMenu(!showAccountMenu)}
-          title="Account"
-        >
-          <div className="account-avatar">
-            {(authUser?.name || authUser?.email || "U")
-              .charAt(0).toUpperCase()}
-          </div>
-        </button>
+<button
+  className="rail-account"
+  onClick={() => setShowAccountMenu(!showAccountMenu)}
+  title="Account"
+>
+  <div className="account-avatar">
+    <img
+      src="/8berries-logo.png"
+      alt="8Berries"
+      className="account-logo"
+    />
+  </div>
+</button>
 
       </div>
     )}
   </aside>
+
+{showAccountMenu && (
+  <div className="rail-account-menu">
+
+    {authUser ? (
+      <>
+        <div className="rail-account-menu-title">
+          {authUser.name || "My Account"}
+        </div>
+
+        <button
+          onClick={() => {
+            setShowAccountMenu(false);
+            setShowAccountSettings(true);
+          }}
+        >
+          ⚙ Go to account
+        </button>
+
+        <button onClick={() => {
+          setShowAccountMenu(false);
+          logoutAccount();
+        }}>
+          ↪ Log out
+        </button>
+      </>
+    ) : (
+      <>
+        <div className="rail-account-menu-title">
+          Welcome to 8Berries
+        </div>
+
+        <button onClick={() => {
+          setShowAccountMenu(false);
+          setAuthMode("login");
+          setAuthError("");
+          setActivePage("auth");
+        }}>
+          Log in
+        </button>
+
+        <button onClick={() => {
+          setShowAccountMenu(false);
+          setAuthMode("signup");
+          setAuthError("");
+          setActivePage("auth");
+        }}>
+          Sign up
+        </button>
+      </>
+    )}
+
+  </div>
+)}
 
   <main className="main">
           

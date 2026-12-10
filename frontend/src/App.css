@@ -8593,3 +8593,265 @@ iframe {
   border: none !important;
   box-shadow: none !important;
 }
+
+/* Collapsed sidebar account popup */
+
+.sidebar-icon-rail {
+  position: relative;
+}
+
+.rail-account-menu {
+  position: absolute;
+  z-index: 1000;
+  bottom: 18px;
+  left: 82px;
+
+  width: 205px;
+  padding: 10px;
+
+  background: #0b1917;
+  border: 1px solid rgba(100, 210, 185, 0.22);
+  border-radius: 13px;
+
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+
+  animation: accountMenuOpen 0.18s ease;
+}
+
+.rail-account-menu-title {
+  padding: 10px;
+  color: #83dfc9;
+  font-size: 13px;
+  font-weight: 650;
+  border-bottom: 1px solid rgba(100, 210, 185, 0.15);
+  margin-bottom: 6px;
+}
+
+.rail-account-menu button {
+  width: 100%;
+  padding: 11px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #c0d5ce;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.rail-account-menu button:hover {
+  background: rgba(67, 174, 145, 0.17);
+  color: #8cebd5;
+}
+
+@keyframes accountMenuOpen {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   8BERRIES 2.0 — PREMIUM ACCOUNT POPUP
+========================================== */
+
+.rail-account-menu {
+  position: absolute;
+  z-index: 1000;
+  bottom: 18px;
+  left: 82px;
+
+  width: 230px;
+  padding: 12px;
+
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(49, 150, 125, 0.16),
+      transparent 55%
+    ),
+    linear-gradient(145deg, #10231f, #071310);
+
+  border: 1px solid rgba(103, 220, 190, 0.25);
+  border-radius: 17px;
+
+  box-shadow:
+    0 15px 45px rgba(0, 0, 0, 0.55),
+    0 0 25px rgba(51, 184, 148, 0.08);
+
+  backdrop-filter: blur(18px);
+
+  animation: accountMenuPremium 0.22s ease both;
+}
+
+/* Heading */
+.rail-account-menu-title {
+  position: relative;
+  padding: 12px 12px 15px;
+
+  color: #8cebd5;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+
+  border-bottom: 1px solid rgba(103, 220, 190, 0.14);
+  margin-bottom: 9px;
+}
+
+/* Small brand accent */
+.rail-account-menu-title::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #65dfbd;
+  box-shadow: 0 0 10px rgba(101, 223, 189, 0.65);
+  vertical-align: middle;
+}
+
+/* Menu buttons */
+.rail-account-menu button {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-height: 43px;
+  padding: 0 12px;
+  margin: 4px 0;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  background: transparent;
+  color: #b9d0c8;
+
+  text-align: left;
+  font-size: 13px;
+  font-weight: 550;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Hover */
+.rail-account-menu button:hover {
+  background: linear-gradient(
+    100deg,
+    rgba(53, 166, 135, 0.19),
+    rgba(32, 104, 84, 0.10)
+  );
+
+  border-color: rgba(103, 220, 190, 0.18);
+  color: #a0f1dc;
+  transform: translateX(3px);
+}
+
+/* Keyboard focus */
+.rail-account-menu button:focus-visible {
+  outline: 2px solid #65dfbd;
+  outline-offset: 2px;
+}
+
+/* Popup animation */
+@keyframes accountMenuPremium {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================
+   8BERRIES — COLLAPSED SIDEBAR TOOLTIPS
+========================================== */
+
+.sidebar-icon-rail .rail-button {
+  position: relative;
+  overflow: visible !important;
+}
+
+/* Tooltip label */
+.sidebar-icon-rail .rail-button[title]::after {
+  content: attr(title);
+
+  position: absolute;
+  left: calc(100% + 15px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-5px);
+
+  width: max-content;
+  max-width: 190px;
+  padding: 9px 14px;
+
+  background: linear-gradient(135deg, #15372f, #0b1d19);
+  border: 1px solid rgba(100, 220, 190, 0.3);
+  border-radius: 9px;
+
+  color: #a1f0dc;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 9999;
+
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s ease;
+}
+
+/* Small arrow */
+.sidebar-icon-rail .rail-button[title]::before {
+  content: "";
+
+  position: absolute;
+  left: calc(100% + 9px);
+  top: 50%;
+
+  width: 8px;
+  height: 8px;
+
+  background: #15372f;
+  border-left: 1px solid rgba(100, 220, 190, 0.3);
+  border-bottom: 1px solid rgba(100, 220, 190, 0.3);
+
+  transform: translateY(-50%) rotate(45deg);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 10000;
+
+  transition: opacity 0.18s ease;
+}
+
+/* Show on hover and keyboard focus */
+.sidebar-icon-rail .rail-button[title]:hover::after,
+.sidebar-icon-rail .rail-button[title]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+
+.sidebar-icon-rail .rail-button[title]:hover::before,
+.sidebar-icon-rail .rail-button[title]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
