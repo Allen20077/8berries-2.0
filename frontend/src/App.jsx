@@ -1,6 +1,7 @@
 
   import { useEffect, useRef, useState } from "react";
-  import "./App.css";
+import "./App.css";
+  import { upload } from "@vercel/blob/client";
   import ReactMarkdown from "react-markdown";
   import remarkGfm from "remark-gfm";
   const API = "";
@@ -1266,9 +1267,26 @@
         createNewChat(agent);
       }
     }
+    function handleFileSelection(event) {
+  const files = Array.from(event.target.files || []);
+  const maxSize = 20 * 1024 * 1024;
+
+  const validFiles = files.filter((file) => {
+    if (file.size > maxSize) {
+      setFileError(`${file.name} exceeds the 20 MB limit.`);
+      return false;
+    }
+
+    return true;
+  });
+
+  setSelectedFiles((previous) => [...previous, ...validFiles]);
+  setFileError("");
+  event.target.value = "";
+}
   function handleFileSelection(event) {
     const files = Array.from(event.target.files || []);
-    const maxSize = 15 * 1024 * 1024;
+    const maxSize = 20 * 1024 * 1024;
 
     const validFiles = files.filter((file) => {
       if (file.size > maxSize) {
@@ -1366,41 +1384,66 @@ const imageAttachments = filesToSend
     setError("");
     setFileError("");
 
-    try {
-      let response;
+try {
+  let response;
 
-if (filesToSend.length > 0) {
-  const formData = new FormData();
+  const controller = new AbortController();
+  abortControllerRef.current = controller;
 
-  filesToSend.forEach((file) => {
-    formData.append("files", file);
+  if (filesToSend.length > 0) {
+  const uploadedFiles = [];
+
+  for (const file of filesToSend) {
+    const blob = await upload(
+      `8berries-uploads/${file.name}`,
+      file,
+      {
+        access: "private",
+        handleUploadUrl: "/blob-upload",
+        multipart: true,
+        onUploadProgress: ({ percentage }) => {
+          console.log(
+            `Uploading ${file.name}: ${percentage}%`
+          );
+        }
+      }
+    );
+
+    uploadedFiles.push({
+      name: file.name,
+      url: blob.url,
+      size: file.size
+    });
+  }
+
+  response = await fetch(`${API}/api/features/analyze-blob`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      files: uploadedFiles,
+      instruction:
+        text || "Analyse these files and tell me what I should do next.",
+      model
+    })
   });
 
-        formData.append(
-          "instruction",
-          text || "Analyse these files and tell me what I should do next."
-        );
-
-        formData.append("model", model);
-
-        response = await fetch(`${API}/api/features/analyze`, {
-          method: "POST",
-          body: formData
-        });
-      } else {
-        response = await fetch(`${API}/api/agent`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            messages: updatedMessages,
-            model,
-            allow_file_changes: allowWrites,
-            allow_checks: allowChecks
-          })
-        });
-      }
+} else {
+response = await fetch(`${API}/api/agent`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  signal: controller.signal,
+  body: JSON.stringify({
+    messages: updatedMessages,
+    model,
+    allow_file_changes: allowWrites,
+    allow_checks: allowChecks
+  })
+});
+}
 
       const data = await response.json();
 
@@ -1428,18 +1471,20 @@ if (filesToSend.length > 0) {
       setSelectedFiles([]);
       setFileError("");
       }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+} catch (err) {
+  if (err.name === "AbortError") {
+    console.log("Generation stopped by user.");
+  } else {
+    setError(err.message);
+  }
+} finally {
+  abortControllerRef.current = null;
+  setLoading(false);
+}
   }
 function stopGeneration() {
-  if (abortControllerRef.current) {
-    abortControllerRef.current.abort();
-    abortControllerRef.current = null;
-  }
-
+  abortControllerRef.current?.abort();
+  abortControllerRef.current = null;
   setLoading(false);
 }
     function createAgent(event) {
@@ -3869,7 +3914,7 @@ function stopGeneration() {
 
     event.preventDefault();
 
-    const maxSize = 15 * 1024 * 1024;
+    const maxSize = 20 * 1024 * 1024;
 
     const validImages = pastedImages
       .filter((file) => file.size <= maxSize)

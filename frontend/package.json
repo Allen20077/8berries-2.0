@@ -14,6 +14,7 @@
     "react-dom": "^19.0.0",
     "react-markdown": "^9.1.0",
     "remark-gfm": "^4.0.1",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "@vercel/blob": "^2.4.0"
   }
 }
