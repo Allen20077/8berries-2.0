@@ -8156,3 +8156,13 @@ iframe {
     display: none !important;
   }
 }
+@media (max-width: 700px) {
+  .mobile-menu-button {
+    display: grid !important;
+  }
+
+  .main > .mobile-menu-button,
+  .app > .mobile-menu-button {
+    display: none !important;
+  }
+}
