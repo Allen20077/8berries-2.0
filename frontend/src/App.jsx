@@ -4,7 +4,10 @@ import "./App.css";
   import { upload } from "@vercel/blob/client";
   import ReactMarkdown from "react-markdown";
   import remarkGfm from "remark-gfm";
-  const API = "";
+const API = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://8berries-2-0.vercel.app"
+).replace(/\/$/, "");
   import ConfirmModal from "./components/ConfirmModal";
   import WorkflowLab from "./WorkflowLab";
   import ModelPlayground from "./ModelPlayground";
@@ -1400,7 +1403,7 @@ try {
       file,
       {
         access: "private",
-        handleUploadUrl: "/blob-upload",
+        handleUploadUrl: `${API}/blob-upload`,
         multipart: true,
         onUploadProgress: ({ percentage }) => {
           console.log(

@@ -1,4 +1,3 @@
-
 fastapi
 uvicorn[standard]
 google-genai
@@ -7,6 +6,7 @@ pydantic
 python-multipart
 pypdf
 python-docx
-openpyxl
-APScheduler
 python-pptx
+openpyxl
+xlrd
+APScheduler

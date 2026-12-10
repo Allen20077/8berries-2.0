@@ -26,14 +26,17 @@ CONFIG = {
     "api_key": os.getenv("GEMINI_API_KEY", ""),
     "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "workspace": WORKSPACE,
-    "origins": [
-        x.strip().rstrip("/")
-        for x in os.getenv(
-            "FRONTEND_ORIGINS",
-            "http://localhost:5173,https://8berries-2-0.vercel.app"
-        ).split(",")
-        if x.strip()
-    ],
+"origins": [
+    x.strip().rstrip("/")
+    for x in os.getenv(
+        "FRONTEND_ORIGINS",
+        "http://localhost:5173,"
+        "https://8berries-2-0.vercel.app,"
+        "https://localhost,"
+        "capacitor://localhost"
+    ).split(",")
+    if x.strip()
+],
     "max_steps": int(os.getenv("MAX_TOOL_STEPS", "10")),
     "database_path": DATABASE_PATH,
     "scheduler_timezone": os.getenv(
