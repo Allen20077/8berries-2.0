@@ -7893,4 +7893,266 @@ iframe {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+}/* ============================================
+   8BERRIES 2.0 — CHATGPT STYLE MOBILE LAYOUT
+============================================ */
+
+.mobile-menu-button,
+.mobile-sidebar-backdrop {
+  display: none;
+}
+
+@media screen and (max-width: 700px) {
+
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 320px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Main application */
+  .app {
+    position: relative !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Main content fills the phone */
+  .main {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 100% !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Hide permanent desktop icon rail */
+  .sidebar-icon-rail {
+    display: none !important;
+  }
+
+  /* Mobile navigation drawer */
+  .sidebar,
+  .sidebar.expanded,
+  .sidebar.collapsed-rail {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 1002 !important;
+
+    width: min(310px, 84vw) !important;
+    min-width: 0 !important;
+    max-width: 84vw !important;
+
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    padding: 16px !important;
+    box-sizing: border-box !important;
+
+    background: #071314 !important;
+    border-right: 1px solid rgba(100, 210, 190, .22) !important;
+
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+
+    transition: transform .25s ease, visibility .25s ease !important;
+  }
+
+  /* Closed sidebar */
+  .sidebar.collapsed-rail {
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Open sidebar */
+  .sidebar.expanded {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  /* Dark background behind sidebar */
+  .mobile-sidebar-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1001 !important;
+
+    background: rgba(0, 0, 0, .62) !important;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  /* Hamburger menu */
+  .mobile-menu-button {
+    display: grid !important;
+    place-items: center !important;
+
+    position: relative !important;
+    flex: 0 0 42px !important;
+
+    width: 42px !important;
+    height: 42px !important;
+
+    margin-right: 10px !important;
+    padding: 0 !important;
+
+    color: #a1e8da !important;
+    background: #102b2a !important;
+
+    border: 1px solid rgba(100, 210, 190, .3) !important;
+    border-radius: 12px !important;
+
+    font-size: 22px !important;
+    cursor: pointer !important;
+  }
+
+  /* Top navigation */
+  .topbar {
+    position: relative !important;
+    z-index: 100 !important;
+
+    display: flex !important;
+    align-items: center !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 62px !important;
+
+    padding: 8px 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  .topbar-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .topbar-right {
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+
+  /* Chat content */
+  .chat-area {
+    flex: 1 1 auto !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .welcome,
+  .messages,
+  .workspace-home {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+
+    box-sizing: border-box !important;
+  }
+
+  .welcome h1,
+  .home-intro h1 {
+    font-size: clamp(30px, 8vw, 40px) !important;
+    line-height: 1.15 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .suggestions,
+  .home-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .message-content,
+  .message-text {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  /* Chat input */
+  .composer-area {
+    position: relative !important;
+    flex: 0 0 auto !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+
+    padding: 8px 10px
+      calc(10px + env(safe-area-inset-bottom)) !important;
+
+    box-sizing: border-box !important;
+  }
+
+  .chatgpt-composer {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .chatgpt-composer textarea {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 16px !important;
+  }
+
+  /* All workspace pages */
+  .page-content,
+  .an-page,
+  .ac-page,
+  .dc-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Sidebar footer */
+  .sidebar-footer {
+    flex-shrink: 0 !important;
+    margin-top: auto !important;
+  }
+}
+
+/* Desktop layout remains unchanged */
+@media screen and (min-width: 701px) {
+  .mobile-menu-button,
+  .mobile-sidebar-backdrop {
+    display: none !important;
+  }
 }
