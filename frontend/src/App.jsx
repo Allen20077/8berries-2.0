@@ -229,6 +229,7 @@ import "./App.css";
     const [showMoreMenu, setShowMoreMenu] = useState(false);
     const [activeAgent, setActiveAgent] = useState(DEFAULT_AGENTS[0]);
     const [agents, setAgents] = useState(DEFAULT_AGENTS);
+    const [pinnedAgents, setPinnedAgents] = useState([]);
     const [showAccountSettings, setShowAccountSettings] = useState(false);
     
   const [settingsTab, setSettingsTab] = useState("general");
@@ -2109,12 +2110,19 @@ function stopGeneration() {
                 <div className="agent-card-top">
                   <div className="agent-icon">{agent.icon}</div>
 
-                  <button
-                    className="icon-button"
-                                    title="Pin or unpin agent"
-                  >
-                    {pinnedAgents.includes(agent.id) ? "★" : "☆"}
-                  </button>
+<button
+  className="icon-button"
+  title={pinnedAgents.includes(agent.id) ? "Unpin agent" : "Pin agent"}
+  onClick={() => {
+    setPinnedAgents((previous) =>
+      previous.includes(agent.id)
+        ? previous.filter((id) => id !== agent.id)
+        : [...previous, agent.id]
+    );
+  }}
+>
+  {pinnedAgents.includes(agent.id) ? "★" : "☆"}
+</button>
                 </div>
 
                 <h3>{agent.name}</h3>
