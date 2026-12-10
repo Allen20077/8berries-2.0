@@ -5,6 +5,12 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 const API = "";
 import ConfirmModal from "./components/ConfirmModal";
+import WorkflowLab from "./WorkflowLab";
+import ModelPlayground from "./ModelPlayground";
+import DeveloperConsole from "./DeveloperConsole";
+import ActivityCenter from "./ActivityCenter";
+import PromptStudio from "./PromptStudio";
+import Analytics from "./Analytics";
 const DEFAULT_AGENTS = [
   { id: "8Berries", name: "8Berries", icon: "✦", description: "Coordinates tasks between agents", status: "active" },
   { id: "coding", name: "Coding Agent", icon: "⌘", description: "Writes and edits application code", status: "ready" },
@@ -204,7 +210,10 @@ const [isSpeaking, setIsSpeaking] = useState(false);
 
   window.speechSynthesis.speak(utterance);
 }
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+const [sidebarOpen, setSidebarOpen] = useState(() => {
+  return typeof window !== "undefined" && window.innerWidth > 700;
+});
+  
   const [authMode, setAuthMode] = useState("login");
 const [authUser, setAuthUser] = useState(null);
 const [authError, setAuthError] = useState("");
@@ -400,7 +409,11 @@ const [scheduleForm, setScheduleForm] = useState({
   const bottomRef = useRef(null);
 
 const animationCanvasRef = useRef(null);
-
+useEffect(() => {
+  if (activePage !== "chat" && window.innerWidth <= 700) {
+    setSidebarOpen(false);
+  }
+}, [activePage]);
 useEffect(() => {
   if (!showPlusMenu) return;
 
@@ -1737,8 +1750,12 @@ function submitChatDialog(event) {
 }
 
 function navigate(page) {
-    setActivePage(page);
-    setError("");
+  setActivePage(page);
+  setError("");
+
+  if (window.innerWidth <= 700) {
+    setSidebarOpen(false);
+  }
 }
 
 function renderWelcome() {
@@ -1929,8 +1946,22 @@ function renderMessages() {
     </div>
   );
 }
-
-function renderMoreWorkspacePage() {
+  function renderMoreWorkspacePage() {
+      if (activePage === "developer-console") {
+    return <DeveloperConsole />;
+  }
+    if (activePage === "model-playground") {
+    return <ModelPlayground />;
+  }
+  if (activePage === "workflow-lab") {
+    return <WorkflowLab />;
+  }
+  if (activePage === "activity-center") {
+    return <ActivityCenter />;
+  }
+    if (activePage === "analytics") {
+  return <Analytics />;
+}
   const pages = {
     "prompt-studio": {
       eyebrow: "AI CREATION WORKSPACE",
@@ -1999,7 +2030,9 @@ function renderMoreWorkspacePage() {
       ]
     }
   };
-
+if (activePage === "prompt-studio") {
+  return <PromptStudio model={model} />;
+}
   const page = pages[activePage];
 
   if (!page) return null;
@@ -3150,9 +3183,17 @@ function logoutAccount() {
   setActivePage("chat");
 }
 
-  return (
-    <div className={`app ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <aside className={`sidebar ${sidebarOpen ? "expanded" : "collapsed-rail"}`}>
+return (
+  <div className={`app ${sidebarOpen ? "mobile-sidebar-open" : "sidebar-collapsed"}`}>
+
+    {sidebarOpen && window.innerWidth <= 700 && (
+      <div
+        className="mobile-sidebar-backdrop"
+        onClick={() => setSidebarOpen(false)}
+      />
+    )}
+
+    <aside className={`sidebar ${sidebarOpen ? "expanded" : "collapsed-rail"}`}>
   {sidebarOpen ? (
     <>
         <div className="brand">
@@ -3625,7 +3666,15 @@ function logoutAccount() {
   ))}
 </div>
 
-
+<button
+  type="button"
+  className="mobile-menu-button"
+  onClick={() => setSidebarOpen(true)}
+  aria-label="Open navigation menu"
+  aria-expanded={sidebarOpen}
+>
+  ☰
+</button>
 
 <header className="topbar">
   <div className="topbar-title">

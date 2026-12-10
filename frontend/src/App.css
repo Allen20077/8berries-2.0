@@ -7647,4 +7647,250 @@ iframe {
   .topbar-title {
     max-width: 45%;
   }
+}/* ==========================================
+   CHATGPT-STYLE MOBILE NAVIGATION
+========================================== */
+
+@media (max-width: 700px) {
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    min-width: 320px;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex !important;
+    position: relative;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Main content always takes full screen */
+  .main {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    flex: 1 1 100% !important;
+    margin: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Hide sidebar completely when closed */
+  .sidebar,
+  .sidebar.closed {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 1002 !important;
+
+    width: min(310px, 84vw) !important;
+    min-width: 0 !important;
+    max-width: 84vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    padding: 16px !important;
+    margin: 0 !important;
+
+    background: #071314 !important;
+    border-right: 1px solid rgba(100, 210, 190, .2) !important;
+
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+
+    transition: transform .25s ease !important;
+    box-shadow: 15px 0 45px rgba(0,0,0,.35);
+  }
+
+  .sidebar.closed {
+    transform: translateX(-105%) !important;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .sidebar:not(.closed) {
+    transform: translateX(0) !important;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* Dark overlay */
+  .mobile-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    background: rgba(0, 0, 0, .58);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  /* Hamburger button */
+  .reopen-sidebar {
+    position: fixed !important;
+    top: 10px !important;
+    left: 10px !important;
+    z-index: 1000 !important;
+
+    display: grid !important;
+    place-items: center;
+
+    width: 42px !important;
+    height: 42px !important;
+
+    padding: 0 !important;
+    border-radius: 12px !important;
+
+    color: #a1e8da !important;
+    background: rgba(9, 28, 29, .95) !important;
+    border: 1px solid rgba(100, 210, 190, .25) !important;
+
+    font-size: 21px !important;
+    cursor: pointer;
+  }
+
+  /* Give header room for hamburger */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    min-height: 62px !important;
+    padding: 8px 12px 8px 62px !important;
+    box-sizing: border-box;
+  }
+
+  .topbar-title {
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .model-controls {
+    gap: 6px;
+  }
+
+  .model-controls select {
+    max-width: 115px;
+    min-width: 0;
+  }
+
+  /* Chat welcome content */
+  .welcome {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 35px 17px;
+  }
+
+  .welcome h1 {
+    font-size: clamp(29px, 8vw, 40px);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+
+  .description {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .suggestions {
+    grid-template-columns: 1fr !important;
+    width: 100%;
+  }
+
+  /* Chat messages */
+  .messages {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 18px 13px 25px;
+  }
+
+  .message {
+    max-width: 100%;
+    gap: 9px;
+  }
+
+  .message-content {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .message-text {
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  /* Composer */
+  .composer-area {
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(4, 16, 18, .96);
+  }
+
+  .composer {
+    width: 100%;
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .composer textarea {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+
+  /* All page content */
+  .page-content,
+  .an-page,
+  .ac-page,
+  .dc-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  /* No desktop-width cards */
+  .agent-grid,
+  .project-grid,
+  .an-metrics,
+  .ac-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Sidebar footer */
+  .sidebar-footer {
+    margin-top: auto;
+    flex-shrink: 0;
+  }
+
+  /* Tables can scroll inside their own container */
+  .an-table-wrap,
+  .dc-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
