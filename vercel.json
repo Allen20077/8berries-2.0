@@ -10,16 +10,14 @@
       "root": "backend",
       "framework": "fastapi",
       "entrypoint": "app.main:app"
-    },
-    "blob-upload": {
-      "root": "blob-upload"
     }
   },
   "rewrites": [
     {
       "source": "/blob-upload",
       "destination": {
-        "service": "blob-upload"
+        "service": "frontend",
+        "path": "/api/blob-upload"
       }
     },
     {
