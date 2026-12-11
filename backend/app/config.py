@@ -24,24 +24,31 @@ DATABASE_PATH = WORKSPACE / "8berries.db"
 DEFAULT_ORIGINS = [
     "http://localhost",
     "http://localhost:5173",
+    "http://127.0.0.1:5173",
     "https://localhost",
     "capacitor://localhost",
+    "ionic://localhost",
     "https://8berries-2-0.vercel.app",
 ]
 
 EXTRA_ORIGINS = [
-    x.strip().rstrip("/")
-    for x in os.getenv("FRONTEND_ORIGINS", "").split(",")
-    if x.strip()
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
+    if origin.strip()
 ]
 
 CONFIG = {
     "provider": "gemini",
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
     "api_key": os.getenv("GEMINI_API_KEY", ""),
-    "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+    "model": os.getenv(
+        "GEMINI_MODEL",
+        "gemini-3.5-flash-lite"
+    ),
     "workspace": WORKSPACE,
-    "origins": list(dict.fromkeys(DEFAULT_ORIGINS + EXTRA_ORIGINS)),
+    "origins": list(dict.fromkeys(
+        DEFAULT_ORIGINS + EXTRA_ORIGINS
+    )),
     "max_steps": int(os.getenv("MAX_TOOL_STEPS", "10")),
     "database_path": DATABASE_PATH,
     "scheduler_timezone": os.getenv(
