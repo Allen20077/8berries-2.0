@@ -12,8 +12,7 @@
       "entrypoint": "app.main:app"
     },
     "blob-upload": {
-      "root": "blob-upload",
-      "framework": "other"
+      "root": "blob-upload"
     }
   },
   "rewrites": [
