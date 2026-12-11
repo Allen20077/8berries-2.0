@@ -1,5 +1,7 @@
 
-  import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+  import { Capacitor } from "@capacitor/core";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import "./App.css";
   import { upload } from "@vercel/blob/client";
   import ReactMarkdown from "react-markdown";
@@ -179,7 +181,43 @@ const API = (
     recognitionRef.current = recognition;
     recognition.start();
     }
-    function toggleVoicePlayback() {
+
+async function toggleVoicePlayback() {
+  const latestAssistantMessage = [...messages]
+    .reverse()
+    .find((message) => message.role === "assistant");
+
+  if (!latestAssistantMessage) {
+    alert("There is no assistant response to read yet.");
+    return;
+  }
+
+  const text = latestAssistantMessage.content || "";
+
+  try {
+    // Use Android's native Text-to-Speech in the APK.
+    if (Capacitor.isNativePlatform()) {
+      if (isSpeaking) {
+        await TextToSpeech.stop();
+        setIsSpeaking(false);
+        return;
+      }
+
+      setIsSpeaking(true);
+
+      await TextToSpeech.speak({
+        text,
+        lang: "en-IN",
+        rate: 1.0,
+        pitch: 1.0,
+        volume: 1.0
+      });
+
+      setIsSpeaking(false);
+      return;
+    }
+
+    // Keep browser speech synthesis for the website.
     if (!("speechSynthesis" in window)) {
       alert("Voice playback is not supported in this browser.");
       return;
@@ -191,18 +229,7 @@ const API = (
       return;
     }
 
-    const latestAssistantMessage = [...messages]
-      .reverse()
-      .find((message) => message.role === "assistant");
-
-    if (!latestAssistantMessage) {
-      alert("There is no assistant response to read yet.");
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(
-      latestAssistantMessage.content
-    );
+    const utterance = new SpeechSynthesisUtterance(text);
 
     utterance.lang = "en-IN";
     utterance.rate = 1;
@@ -213,7 +240,13 @@ const API = (
     utterance.onerror = () => setIsSpeaking(false);
 
     window.speechSynthesis.speak(utterance);
+  } catch (error) {
+    console.error("Voice playback error:", error);
+    setIsSpeaking(false);
+    alert("Voice playback failed. Check your Android Text-to-Speech engine.");
   }
+}
+
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     return typeof window !== "undefined" && window.innerWidth > 700;
   });
