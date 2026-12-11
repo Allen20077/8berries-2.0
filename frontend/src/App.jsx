@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
   import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import "./App.css";
-  import { upload } from "@vercel/blob/client";
   import ReactMarkdown from "react-markdown";
   import remarkGfm from "remark-gfm";
 const API = (
@@ -709,13 +708,6 @@ async function toggleVoicePlayback() {
     );
   }
 
-  if (!response.ok) {
-    throw new Error(data.detail || "Could not load models");
-  }
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Could not load models");
-      }
 
       const availableModels = data.models || [];
 
@@ -1304,40 +1296,32 @@ async function toggleVoicePlayback() {
         createNewChat(agent);
       }
     }
-    function handleFileSelection(event) {
+
+
+function handleFileSelection(event) {
   const files = Array.from(event.target.files || []);
-  const maxSize = 20 * 1024 * 1024;
+  const maxSize = 15 * 1024 * 1024;
 
   const validFiles = files.filter((file) => {
     if (file.size > maxSize) {
-      setFileError(`${file.name} exceeds the 20 MB limit.`);
+      setFileError(`${file.name} exceeds the 15 MB limit.`);
       return false;
     }
-
     return true;
   });
 
-  setSelectedFiles((previous) => [...previous, ...validFiles]);
-  setFileError("");
+  setSelectedFiles((previous) => [
+    ...previous,
+    ...validFiles
+  ]);
+
+  if (validFiles.length === files.length) {
+    setFileError("");
+  }
+
   event.target.value = "";
 }
-  function handleFileSelection(event) {
-    const files = Array.from(event.target.files || []);
-    const maxSize = 20 * 1024 * 1024;
 
-    const validFiles = files.filter((file) => {
-      if (file.size > maxSize) {
-        setFileError(`${file.name} exceeds the 15 MB limit.`);
-        return false;
-      }
-      return true;
-    });
-
-    setFileError("");
-    setSelectedFiles((previous) => [...previous, ...validFiles]);
-
-    event.target.value = "";
-  }
 
   function removeSelectedFile(index) {
     setSelectedFiles((previous) =>
@@ -1357,7 +1341,10 @@ async function sendMessage() {
 
     const attachmentNames = selectedFiles.map((file) => file.name);
 const filesToSend = [...selectedFiles];
-
+// Clear the composer immediately.
+// filesToSend keeps the selected files available for upload.
+setSelectedFiles([]);
+setFileError("");
 const imageAttachments = filesToSend
   .filter((file) => file.type.startsWith("image/"))
   .map((file) => ({
@@ -1427,43 +1414,24 @@ try {
   const controller = new AbortController();
   abortControllerRef.current = controller;
 
-  if (filesToSend.length > 0) {
-  const uploadedFiles = [];
+if (filesToSend.length > 0) {
+  const formData = new FormData();
 
-  for (const file of filesToSend) {
-    const blob = await upload(
-      `8berries-uploads/${file.name}`,
-      file,
-      {
-        access: "private",
-        handleUploadUrl: `${API}/blob-upload`,
-        multipart: true,
-        onUploadProgress: ({ percentage }) => {
-          console.log(
-            `Uploading ${file.name}: ${percentage}%`
-          );
-        }
-      }
-    );
+  filesToSend.forEach((file) => {
+    formData.append("files", file);
+  });
 
-    uploadedFiles.push({
-      name: file.name,
-      url: blob.url,
-      size: file.size
-    });
-  }
+  formData.append(
+    "instruction",
+    text || "Analyse these files and tell me what I should do next."
+  );
 
-  response = await fetch(`${API}/api/features/analyze-blob`, {
+  formData.append("model", model);
+
+  response = await fetch(`${API}/api/features/analyze`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      files: uploadedFiles,
-      instruction:
-        text || "Analyse these files and tell me what I should do next.",
-      model
-    })
+    body: formData,
+    signal: controller.signal
   });
 
 } else {
@@ -1509,10 +1477,20 @@ response = await fetch(`${API}/api/agent`, {
       setFileError("");
       }
 } catch (err) {
+  console.error("Message sending failed:", err);
+
+  // Restore the files if upload or analysis fails.
+  if (filesToSend.length > 0) {
+    setSelectedFiles((previous) => [
+      ...filesToSend,
+      ...previous
+    ]);
+  }
+
   if (err.name === "AbortError") {
-    console.log("Generation stopped by user.");
+    setError("Request stopped. Your attachments have been restored.");
   } else {
-    setError(err.message);
+    setError(err.message || "Message sending failed.");
   }
 } finally {
   abortControllerRef.current = null;
@@ -3872,7 +3850,7 @@ function stopGeneration() {
     type="file"
     multiple
     hidden
-    accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx,.xls,.ppt,.pptx,.md,.json,.py,.js,.jsx,.ts,.tsx,.html,.css,.sql"
+    accept="image/png,image/jpeg,image/webp,.pdf,.docx,.txt,.csv,.xlsx,.xls,.pptx,.md,.json,.py,.js,.jsx,.ts,.tsx,.html,.css,.sql"
     onChange={(event) => {
       handleFileSelection(event);
       setShowPlusMenu(false);
@@ -4021,7 +3999,7 @@ function stopGeneration() {
 
     event.preventDefault();
 
-    const maxSize = 20 * 1024 * 1024;
+const maxSize = 15 * 1024 * 1024;
 
     const validImages = pastedImages
       .filter((file) => file.size <= maxSize)

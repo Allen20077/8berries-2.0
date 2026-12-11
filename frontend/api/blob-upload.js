@@ -1,7 +1,7 @@
 
 import { handleUpload } from "@vercel/blob/client";
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
 const ALLOWED_TYPES = [
   "image/png",
@@ -18,6 +18,7 @@ const ALLOWED_TYPES = [
 ];
 
 const ALLOWED_ORIGINS = [
+  "http://localhost:5173",
   "https://localhost",
   "http://localhost",
   "capacitor://localhost",

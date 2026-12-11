@@ -1,4 +1,3 @@
-
 import csv
 import io
 import json
@@ -76,7 +75,6 @@ class SearchRequest(BaseModel):
 class ResearchRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=4000)
     model: str | None = None
-
 
 def extract_file_text(filename: str, content: bytes) -> str:
     extension = Path(filename).suffix.lower()
