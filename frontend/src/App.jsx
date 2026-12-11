@@ -350,8 +350,18 @@ async function toggleVoicePlayback() {
     setShowDeleteModal(false);
     setSelectedTaskId(null);
   };
-    const [chats, setChats] = useState([]);
-    const [activeChatId, setActiveChatId] = useState(null);
+const [chats, setChats] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem("8berries-chats") || "[]");
+  } catch (error) {
+    console.error("Failed to load chat history:", error);
+    return [];
+  }
+});
+
+const [activeChatId, setActiveChatId] = useState(() => {
+  return localStorage.getItem("8berries-active-chat") || null;
+});
   const [chatDialog, setChatDialog] = useState(null);
   const [chatDialogValue, setChatDialogValue] = useState("");
   const [chatDialogMessage, setChatDialogMessage] = useState("");
@@ -664,7 +674,25 @@ async function toggleVoicePlayback() {
 
     const activeChat = chats.find((chat) => chat.id === activeChatId);
     const messages = activeChat?.messages || [];
+// Save conversations automatically
+useEffect(() => {
+  try {
+    if (appSettings.chatHistory) {
+      localStorage.setItem(
+        "8berries-chats",
+        JSON.stringify(chats)
+      );
+    }
 
+    if (activeChatId) {
+      localStorage.setItem("8berries-active-chat", activeChatId);
+    } else {
+      localStorage.removeItem("8berries-active-chat");
+    }
+  } catch (error) {
+    console.error("Failed to save chat history:", error);
+  }
+}, [chats, activeChatId, appSettings.chatHistory]);
     useEffect(() => {
       loadModels();
     }, []);
@@ -3336,15 +3364,13 @@ function stopGeneration() {
       className={`side-item project-side-item ${
         activeProject === project.name ? "active" : ""
       }`}
-      onClick={() => {
-  setActiveProject(project.name);
-  setActivePage("chat");
-  setActiveChatId(null);
+     onClick={() => {
+  openProject(project);
 
   if (window.innerWidth <= 700) {
     setSidebarOpen(false);
   }
-      }}
+}}
     >
       <span>▤</span>
       <span className="sidebar-item-name">{project.name}</span>

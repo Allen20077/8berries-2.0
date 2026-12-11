@@ -1,15 +1,23 @@
-# Environment secrets
-.env
-.env.*
-!.env.example
-/backend/.env
-
 # Python
 .venv/
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
 
-# Node
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend
 node_modules/
 dist/
+
+# Runtime files
+workspace/
+.pytest_cache/

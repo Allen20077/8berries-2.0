@@ -10,3 +10,4 @@ python-pptx
 openpyxl
 xlrd
 APScheduler
+email-validator

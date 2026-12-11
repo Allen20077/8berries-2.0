@@ -45,7 +45,35 @@ def initialize_database(database_path):
                 next_run_at TEXT
             )
         """)
+        # User accounts
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
 
+        # Persistent conversations for registered users
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS conversations (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                chat_data TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY(user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_conversations_user_id
+            ON conversations(user_id)
+        """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS task_runs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -231,3 +259,60 @@ def list_task_runs(database_path, task_id, limit=50):
         """, (task_id, limit)).fetchall()
 
         return [dict(row) for row in rows]
+def create_conversation(database_path, conversation):
+    with get_connection(database_path) as connection:
+        connection.execute("""
+            INSERT INTO conversations (
+                id, user_id, title, chat_data,
+                created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            conversation["id"],
+            conversation["user_id"],
+            conversation.get("title", "New Chat"),
+            json.dumps(conversation["chat_data"]),
+            conversation["created_at"],
+            conversation["updated_at"]
+        ))
+
+
+def list_conversations(database_path, user_id):
+    with get_connection(database_path) as connection:
+        rows = connection.execute("""
+            SELECT * FROM conversations
+            WHERE user_id = ?
+            ORDER BY updated_at DESC
+        """, (user_id,)).fetchall()
+
+        results = []
+
+        for row in rows:
+            item = dict(row)
+            item["chat_data"] = json.loads(item["chat_data"])
+            results.append(item)
+
+        return results
+
+
+def update_conversation(database_path, user_id, conversation_id, values):
+    with get_connection(database_path) as connection:
+        connection.execute("""
+            UPDATE conversations
+            SET title = ?, chat_data = ?, updated_at = ?
+            WHERE id = ? AND user_id = ?
+        """, (
+            values.get("title", "New Chat"),
+            json.dumps(values["chat_data"]),
+            values["updated_at"],
+            conversation_id,
+            user_id
+        ))
+
+
+def delete_conversation(database_path, user_id, conversation_id):
+    with get_connection(database_path) as connection:
+        connection.execute("""
+            DELETE FROM conversations
+            WHERE id = ? AND user_id = ?
+        """, (conversation_id, user_id))

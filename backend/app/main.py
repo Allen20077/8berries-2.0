@@ -19,6 +19,8 @@ from .config import CONFIG
 from .library import Library
 from .agent import execute_agent, execute_agent_stream
 from .feature_routes import router as feature_router
+from .auth import router as auth_router
+from .chat_history import router as chat_history_router
 
 from .database import (
     initialize_database,
@@ -72,6 +74,8 @@ app = FastAPI(
 )
 
 app.include_router(feature_router)
+app.include_router(auth_router)
+app.include_router(chat_history_router)
 
 app.add_middleware(
     CORSMiddleware,

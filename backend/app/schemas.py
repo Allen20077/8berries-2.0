@@ -1,7 +1,6 @@
-
 from datetime import datetime
-from typing import Literal
-from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Literal, Any
+from pydantic import BaseModel, Field, field_validator, model_validator, EmailStr
 
 
 class ScheduledTaskCreate(BaseModel):
@@ -107,17 +106,59 @@ class ScheduledTaskStatus(BaseModel):
     status: Literal["active", "paused"]
 
 
-from typing import Literal
-from pydantic import BaseModel
-
-
 class Message(BaseModel):
     role: Literal["user", "assistant"]
     content: str
-
 
 class AgentRequest(BaseModel):
     messages: list[Message]
     model: str
     allow_file_changes: bool = False
     allow_checks: bool = False
+    # ==========================================
+# AUTHENTICATION SCHEMAS
+# ==========================================
+
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: EmailStr
+    created_at: datetime
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+# ==========================================
+# CHAT HISTORY SCHEMAS
+# ==========================================
+
+class ConversationCreate(BaseModel):
+    id: str
+    title: str = Field(default="New Chat", max_length=200)
+    chat_data: dict[str, Any]
+
+
+class ConversationUpdate(BaseModel):
+    title: str = Field(default="New Chat", max_length=200)
+    chat_data: dict[str, Any]
+
+
+class ConversationResponse(BaseModel):
+    id: str
+    title: str
+    chat_data: dict[str, Any]
+    created_at: datetime
+    updated_at: datetime
