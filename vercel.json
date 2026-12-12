@@ -9,7 +9,7 @@
     "backend": {
       "root": "backend",
       "framework": "fastapi",
-      "entrypoint": "index:app"
+      "entrypoint": "app.main:app"
     }
   },
   "rewrites": [
@@ -30,12 +30,6 @@
       "source": "/health",
       "destination": {
         "service": "backend"
-      }
-    },
-    {
-      "source": "/",
-      "destination": {
-        "service": "frontend"
       }
     },
     {
