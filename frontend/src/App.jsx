@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
   import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
+import SplashScreen from "./components/SplashScreen";
 import "./App.css";
   import ReactMarkdown from "react-markdown";
   import remarkGfm from "remark-gfm";
@@ -137,7 +138,8 @@ const API = (
   }
 
   function App() {
-    
+
+const [showSplash, setShowSplash] = useState(true);
     const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
     const recognitionRef = useRef(null);
@@ -359,9 +361,7 @@ const [chats, setChats] = useState(() => {
   }
 });
 
-const [activeChatId, setActiveChatId] = useState(() => {
-  return localStorage.getItem("8berries-active-chat") || null;
-});
+const [activeChatId, setActiveChatId] = useState(null);
   const [chatDialog, setChatDialog] = useState(null);
   const [chatDialogValue, setChatDialogValue] = useState("");
   const [chatDialogMessage, setChatDialogMessage] = useState("");
@@ -1298,7 +1298,15 @@ useEffect(() => {
       setInput("");
       setError("");
     }
+// Automatically create a fresh chat when the app starts.
+const startupChatCreatedRef = useRef(false);
 
+useEffect(() => {
+  if (startupChatCreatedRef.current) return;
+
+  startupChatCreatedRef.current = true;
+  createNewChat();
+}, []);
     function openChat(chat) {
       setActiveChatId(chat.id);
 
@@ -3213,7 +3221,11 @@ function stopGeneration() {
 
   return (
     <div className={`app ${sidebarOpen ? "mobile-sidebar-open" : "sidebar-collapsed"}`}>
-
+      {showSplash && (
+  <SplashScreen
+    onComplete={() => setShowSplash(false)}
+  />
+)}
       {sidebarOpen && window.innerWidth <= 700 && (
         <div
           className="mobile-sidebar-backdrop"

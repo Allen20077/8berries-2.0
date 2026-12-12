@@ -1,0 +1,17 @@
+
+.berry-intro-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  background: #040B0C;
+  overflow: hidden;
+}
