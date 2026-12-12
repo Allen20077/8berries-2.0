@@ -354,7 +354,14 @@ async function toggleVoicePlayback() {
   };
 const [chats, setChats] = useState(() => {
   try {
-    return JSON.parse(localStorage.getItem("8berries-chats") || "[]");
+    const savedChats = JSON.parse(
+      localStorage.getItem("8berries-chats") || "[]"
+    );
+
+    // Remove previously saved empty chats.
+    return savedChats.filter(
+      (chat) => Array.isArray(chat.messages) && chat.messages.length > 0
+    );
   } catch (error) {
     console.error("Failed to load chat history:", error);
     return [];
@@ -674,13 +681,19 @@ const [activeChatId, setActiveChatId] = useState(null);
 
     const activeChat = chats.find((chat) => chat.id === activeChatId);
     const messages = activeChat?.messages || [];
-// Save conversations automatically
+// Save only conversations that contain messages.
 useEffect(() => {
   try {
+    const savedChats = chats.filter(
+      (chat) =>
+        Array.isArray(chat.messages) &&
+        chat.messages.length > 0
+    );
+
     if (appSettings.chatHistory) {
       localStorage.setItem(
         "8berries-chats",
-        JSON.stringify(chats)
+        JSON.stringify(savedChats)
       );
     }
 
@@ -1278,26 +1291,36 @@ useEffect(() => {
         )
       );
     }
+function createNewChat(agent = DEFAULT_AGENTS[0]) {
+  const id = createId();
 
-    function createNewChat(agent = DEFAULT_AGENTS[0]) {
-      const id = createId();
+  const newChat = {
+    id,
+    title: "New chat",
+    agentId: agent.id,
+    project: activeProject,
+    messages: [],
+    createdAt: new Date().toISOString()
+  };
 
-      const newChat = {
-        id,
-        title: "New chat",
-        agentId: agent.id,
-        project: activeProject,
-        messages: [],
-        createdAt: new Date().toISOString()
-      };
+  // Remove previous empty drafts.
+  // Keep all conversations containing messages.
+  setChats((previous) => [
+    newChat,
+    ...previous.filter(
+      (chat) =>
+        Array.isArray(chat.messages) &&
+        chat.messages.length > 0
+    )
+  ]);
 
-      setChats((previous) => [newChat, ...previous]);
-      setActiveChatId(id);
-      setActiveAgent(agent);
-      setActivePage("chat");
-      setInput("");
-      setError("");
-    }
+  setActiveChatId(id);
+  setActiveAgent(agent);
+  setActivePage("chat");
+  setInput("");
+  setSelectedFiles([]);
+  setError("");
+}
 // Automatically create a fresh chat when the app starts.
 const startupChatCreatedRef = useRef(false);
 
@@ -3406,13 +3429,23 @@ function stopGeneration() {
       <span>RECENT CHATS</span>
     </div>
 
-    {chats.length === 0 ? (
+    {chats.filter(
+  (chat) =>
+    Array.isArray(chat.messages) &&
+    chat.messages.length > 0 &&
+    !archivedChatIds.includes(chat.id)
+).length === 0 ? (
       <p className="sidebar-empty">
         Your conversations will appear here.
       </p>
     ) : (
-      chats
-        .filter((chat) => !archivedChatIds.includes(chat.id))
+chats
+  .filter(
+    (chat) =>
+      Array.isArray(chat.messages) &&
+      chat.messages.length > 0 &&
+      !archivedChatIds.includes(chat.id)
+  )
         .sort(
           (a, b) =>
             Number(pinnedChatIds.includes(b.id)) -

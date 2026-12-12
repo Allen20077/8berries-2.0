@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import "./ModelPlayground.css";
 
 const HISTORY_KEY = "8berries-model-playground-history";
-const API = "";
+
+const API = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://8berries-2-0.vercel.app"
+).replace(/\/$/, "");
 
 function readHistory() {
   try {
