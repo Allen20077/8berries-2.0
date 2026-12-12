@@ -1,4 +1,6 @@
 
+from dbm import error
+
 from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -52,9 +54,10 @@ def save_chat(
             CONFIG["database_path"],
             conversation
         )
-    except Exception:
+    except Exception as error:
+        print(f"Chat creation error: {error}")
         raise HTTPException(
-            status_code=409,
+            status_code=500,
             detail="Could not create conversation."
         )
 

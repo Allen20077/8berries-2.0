@@ -15,11 +15,6 @@ from .schemas import UserRegister, UserLogin
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is missing from backend/.env")
-
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 
@@ -31,6 +26,18 @@ password_context = CryptContext(
 security = HTTPBearer()
 
 
+def get_secret_key() -> str:
+    secret = os.getenv("JWT_SECRET_KEY")
+
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication is not configured on the server."
+        )
+
+    return secret
+
+
 def hash_password(password: str) -> str:
     return password_context.hash(password)
 
@@ -40,6 +47,8 @@ def verify_password(password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(user_id: str) -> str:
+    secret_key = get_secret_key()
+
     expires = datetime.now(timezone.utc) + timedelta(
         hours=ACCESS_TOKEN_EXPIRE_HOURS
     )
@@ -49,28 +58,39 @@ def create_access_token(user_id: str) -> str:
         "exp": expires
     }
 
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(
+        payload,
+        secret_key,
+        algorithm=ALGORITHM
+    )
 
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
+    secret_key = get_secret_key()
     token = credentials.credentials
 
     try:
         payload = jwt.decode(
             token,
-            SECRET_KEY,
+            secret_key,
             algorithms=[ALGORITHM]
         )
 
         user_id = payload.get("sub")
 
         if not user_id:
-            raise HTTPException(401, "Invalid authentication token")
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid authentication token"
+            )
 
     except JWTError:
-        raise HTTPException(401, "Invalid or expired token")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
 
     with get_connection(CONFIG["database_path"]) as connection:
         user = connection.execute(
@@ -79,7 +99,10 @@ def get_current_user(
         ).fetchone()
 
     if not user:
-        raise HTTPException(401, "User account not found")
+        raise HTTPException(
+            status_code=401,
+            detail="User account not found"
+        )
 
     return dict(user)
 
@@ -95,7 +118,10 @@ def register(request: UserRegister):
         ).fetchone()
 
         if existing:
-            raise HTTPException(409, "Email is already registered")
+            raise HTTPException(
+                status_code=409,
+                detail="Email is already registered"
+            )
 
         user_id = str(uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
@@ -140,7 +166,10 @@ def login(request: UserLogin):
         request.password,
         user["password_hash"]
     ):
-        raise HTTPException(401, "Incorrect email or password")
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password"
+        )
 
     token = create_access_token(user["id"])
 

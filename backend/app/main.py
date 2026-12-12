@@ -50,9 +50,15 @@ from .scheduler import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("8berries.api")
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    initialize_database(CONFIG["database_path"])
+    logger.info("8Berries database initialized")
+
+    try:
+        yield
+    finally:
+        pass
     initialize_database(CONFIG["database_path"])
 
     if CONFIG["scheduler_enabled"]:
