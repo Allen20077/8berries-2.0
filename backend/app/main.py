@@ -302,6 +302,32 @@ async def agent(request: AgentRequest):
         )
 
 @app.post("/api/agent/stream")
+async def agent_stream(request: AgentRequest):
+    validate_model(request.model)
+
+    async def event_stream():
+        try:
+            async for chunk in execute_agent_stream(
+                CONFIG,
+                [
+                    message.model_dump()
+                    for message in request.messages
+                ],
+                request.model,
+                request.allow_file_changes,
+                request.allow_checks
+            ):
+                yield chunk
+
+        except Exception:
+            logger.exception("Agent stream request failed")
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/plain",
+        headers={"X-Accel-Buffering": "no"}
+    )
+
 # ==========================================
 # SCHEDULE MANAGEMENT
 # ==========================================
