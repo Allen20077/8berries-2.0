@@ -1,6 +1,9 @@
 from google.genai import types
 import json
 import base64
+import asyncio
+import urllib.request
+import urllib.error
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -116,6 +119,67 @@ def serialize_task(task):
 
     return result
 
+
+def generate_cloudflare_image(prompt: str):
+    account_id = CONFIG.get("cloudflare_account_id")
+    api_token = CONFIG.get("cloudflare_api_token")
+
+    if not account_id or not api_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Cloudflare Account ID or API token is missing."
+        )
+
+    model = CONFIG.get(
+        "cloudflare_image_model",
+        "@cf/black-forest-labs/flux-1-schnell"
+    )
+
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{account_id}/ai/run/{model}"
+    )
+
+    payload = json.dumps({
+        "prompt": prompt,
+        "steps": 4
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_token}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=180) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode("utf-8", errors="replace")
+        logger.error("Cloudflare image API error: %s", error_body)
+        raise RuntimeError(
+            f"Cloudflare API returned HTTP {exc.code}: {error_body[:1000]}"
+        )
+
+    except Exception as exc:
+        logger.exception("Cloudflare image request failed")
+        raise RuntimeError(str(exc))
+
+    image_base64 = (result.get("result") or {}).get("image")
+
+    if not image_base64:
+        raise RuntimeError(
+            f"Cloudflare returned no image: {str(result)[:1000]}"
+        )
+
+    return f"data:image/jpeg;base64,{image_base64}"
+
+
 @app.post("/api/images/generate")
 async def generate_image(request: dict):
     prompt = str(request.get("prompt", "")).strip()
@@ -126,87 +190,38 @@ async def generate_image(request: dict):
             detail="Image prompt is required."
         )
 
-    if len(prompt) > 4000:
+    if len(prompt) > 2048:
         raise HTTPException(
             status_code=400,
-            detail="Image prompt is too long."
+            detail="Image prompt must not exceed 2048 characters."
         )
-
-    api_key = CONFIG.get("gemini_api_key")
-
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini API key is missing."
-        )
-
-    model = CONFIG.get(
-        "image_model",
-        "gemini-3.1-flash-lite-image"
-    )
-
-    client = genai.Client(api_key=api_key)
 
     try:
-        response = await client.aio.models.generate_content(
-            model=model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_modalities=["TEXT", "IMAGE"]
-            )
+        image = await asyncio.to_thread(
+            generate_cloudflare_image,
+            prompt
         )
 
-        if not response.candidates:
-            raise HTTPException(
-                status_code=502,
-                detail="Gemini returned no image candidates."
+        return {
+            "success": True,
+            "image": image,
+            "provider": "cloudflare",
+            "model": CONFIG.get(
+                "cloudflare_image_model",
+                "@cf/black-forest-labs/flux-1-schnell"
             )
-
-        candidate = response.candidates[0]
-
-        if not candidate.content:
-            raise HTTPException(
-                status_code=502,
-                detail="Gemini returned empty image content."
-            )
-
-        for part in candidate.content.parts:
-            if part.inline_data:
-                image_bytes = part.inline_data.data
-
-                encoded_image = base64.b64encode(
-                    image_bytes
-                ).decode("utf-8")
-
-                mime_type = (
-                    part.inline_data.mime_type or "image/png"
-                )
-
-                return {
-                    "success": True,
-                    "image": f"data:{mime_type};base64,{encoded_image}",
-                    "text": part.text or "",
-                    "model": model
-                }
-
-        raise HTTPException(
-            status_code=502,
-            detail="Gemini responded without an image."
-        )
+        }
 
     except HTTPException:
         raise
 
     except Exception as exc:
-        logger.exception("Gemini image generation failed")
-
+        logger.exception("Cloudflare image generation failed")
         raise HTTPException(
             status_code=502,
-            detail=f"Gemini image generation failed: {type(exc).__name__}: {str(exc)}"
+            detail=f"Cloudflare image generation failed: {str(exc)}"
         )
 
-    finally:
-        await client.aio.aclose()
 
 def validate_model(model):
     if not CONFIG.get("gemini_api_key"):
