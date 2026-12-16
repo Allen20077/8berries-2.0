@@ -40,6 +40,31 @@ EXTRA_ORIGINS = [
 CONFIG = {
     "provider": "gemini",
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
+        # Image generation providers
+"image_provider": os.getenv(
+    "DEFAULT_IMAGE_PROVIDER",
+    "gemini"
+).lower(),
+
+    "cloudflare_account_id": os.getenv(
+        "CLOUDFLARE_ACCOUNT_ID",
+        ""
+    ),
+
+    "cloudflare_api_token": os.getenv(
+        "CLOUDFLARE_API_TOKEN",
+        ""
+    ),
+
+    "cloudflare_image_model": os.getenv(
+        "CLOUDFLARE_IMAGE_MODEL",
+        "@cf/black-forest-labs/flux-1-schnell"
+    ),
+
+    "image_model": os.getenv(
+        "GEMINI_IMAGE_MODEL",
+        "gemini-3.1-flash-lite-image"
+    ),
     "api_key": os.getenv("GEMINI_API_KEY", ""),
     "model": os.getenv(
         "GEMINI_MODEL",

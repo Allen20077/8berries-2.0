@@ -1,4 +1,3 @@
-from google import genai
 from google.genai import types
 import json
 import base64
@@ -6,11 +5,11 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
-import logging
 import re
 import shutil
 from pathlib import Path
-logger = logging.getLogger(__name__) 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("8berries.api")
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,7 +31,6 @@ from .database import (
     list_task_runs
 )
 from .schemas import (
-    Message,
     AgentRequest,
     ScheduledTaskCreate,
     ScheduledTaskStatus
@@ -117,32 +115,41 @@ def serialize_task(task):
     )
 
     return result
+
 @app.post("/api/images/generate")
 async def generate_image(request: dict):
     prompt = str(request.get("prompt", "")).strip()
 
     if not prompt:
-        raise HTTPException(400, "Image prompt is required.")
+        raise HTTPException(
+            status_code=400,
+            detail="Image prompt is required."
+        )
 
     if len(prompt) > 4000:
-        raise HTTPException(400, "Image prompt is too long.")
+        raise HTTPException(
+            status_code=400,
+            detail="Image prompt is too long."
+        )
 
     api_key = CONFIG.get("gemini_api_key")
 
     if not api_key:
         raise HTTPException(
-            503,
-            "Gemini API key missing. Check backend/.env"
+            status_code=503,
+            detail="Gemini API key is missing."
         )
+
+    model = CONFIG.get(
+        "image_model",
+        "gemini-3.1-flash-lite-image"
+    )
 
     client = genai.Client(api_key=api_key)
 
     try:
         response = await client.aio.models.generate_content(
-            model=CONFIG.get(
-                "image_model",
-                "gemini-3.1-flash-lite-image"
-            ),
+            model=model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_modalities=["TEXT", "IMAGE"]
@@ -151,11 +158,19 @@ async def generate_image(request: dict):
 
         if not response.candidates:
             raise HTTPException(
-                502,
-                "Gemini returned no image candidates."
+                status_code=502,
+                detail="Gemini returned no image candidates."
             )
 
-        for part in response.candidates[0].content.parts:
+        candidate = response.candidates[0]
+
+        if not candidate.content:
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini returned empty image content."
+            )
+
+        for part in candidate.content.parts:
             if part.inline_data:
                 image_bytes = part.inline_data.data
 
@@ -170,23 +185,24 @@ async def generate_image(request: dict):
                 return {
                     "success": True,
                     "image": f"data:{mime_type};base64,{encoded_image}",
-                    "text": part.text or ""
+                    "text": part.text or "",
+                    "model": model
                 }
 
         raise HTTPException(
-            502,
-            "Gemini responded without generating an image."
+            status_code=502,
+            detail="Gemini responded without an image."
         )
 
     except HTTPException:
         raise
 
-    except Exception:
-        logger.exception("Image generation failed")
+    except Exception as exc:
+        logger.exception("Gemini image generation failed")
 
         raise HTTPException(
-            502,
-            "Image generation failed. Check Gemini model access and API configuration."
+            status_code=502,
+            detail=f"Gemini image generation failed: {type(exc).__name__}: {str(exc)}"
         )
 
     finally:
@@ -633,49 +649,6 @@ async def get_projects():
         except OSError:
             logger.warning("Could not inspect project: %s", folder)
 
-    return {"projects": results}
-
-    # Validate project name
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]*", project_name):
-        raise HTTPException(400, "Invalid project name")
-
-    root = get_projects_root()
-
-    blocked = {
-        ".git", ".venv", "node_modules",
-        "__pycache__", "dist"
-    }
-
-    if project_name in blocked or project_name.startswith("."):
-        raise HTTPException(403, "Protected folder")
-
-    target = root / project_name
-
-    # Never delete symbolic links
-    if target.is_symlink():
-        raise HTTPException(403, "Symbolic links cannot be deleted")
-
-    if target.parent.resolve() != root:
-        raise HTTPException(400, "Invalid project path")
-
-    if not target.exists() or not target.is_dir():
-        raise HTTPException(404, "Project not found")
-
-    try:
-        shutil.rmtree(target)
-
-        logger.info("Project deleted: %s", project_name)
-
-        return {
-            "status": "deleted",
-            "message": "Project deleted successfully",
-            "project": project_name
-        }
-
-    except OSError:
-        logger.exception("Project deletion failed")
-        raise HTTPException(500, "Could not delete project folder")
-
 @app.post("/api/projects", status_code=201)
 async def create_project(request: dict):
     name = str(request.get("name", "")).strip()
@@ -711,46 +684,6 @@ async def create_project(request: dict):
     except OSError:
         logger.exception("Project creation failed")
         raise HTTPException(500, "Could not create project folder")
-
-@app.delete("/api/projects/{project_name}")
-async def delete_project(project_name: str):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]*", project_name):
-        raise HTTPException(400, "Invalid project name")
-
-    root = get_projects_root()
-
-    blocked = {
-        ".git", ".venv", "node_modules",
-        "__pycache__", "dist"
-    }
-
-    if project_name in blocked or project_name.startswith("."):
-        raise HTTPException(403, "Protected folder")
-
-    candidate = root / project_name
-
-    if candidate.is_symlink():
-        raise HTTPException(403, "Symbolic links cannot be deleted")
-
-    target = candidate.resolve()
-
-    if target.parent != root or target == root:
-        raise HTTPException(400, "Invalid project path")
-
-    if not target.exists() or not target.is_dir():
-        raise HTTPException(404, "Project not found")
-
-    try:
-        shutil.rmtree(target)
-
-        return {
-            "status": "deleted",
-            "project": project_name
-        }
-
-    except OSError:
-        logger.exception("Project deletion failed")
-        raise HTTPException(500, "Could not delete project folder")
 
 # ==========================================
 # PROJECT FILE EXPLORER API

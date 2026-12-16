@@ -1885,7 +1885,11 @@ async function sendMessage(overrideText) {
 const imagePrompt = selectedFiles.length === 0
   ? getImageGenerationPrompt(text)
   : null;
-
+console.log("IMAGE DEBUG:", {
+  text,
+  imagePrompt,
+  model
+});
 if (!imagePrompt && !model) {
   setError("Select a model before sending a message.");
   return null;
