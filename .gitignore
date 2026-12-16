@@ -1,23 +1,25 @@
-# Python
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-
-# Environment secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+!.env.*.example
 
-# Databases
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Build files
+dist/
+build/
+__pycache__/
+*.pyc
+
+# Local databases and runtime files
 *.db
 *.sqlite
 *.sqlite3
 
-# Frontend
-node_modules/
-dist/
-
-# Runtime files
-workspace/
-.pytest_cache/
+# IDE
+.vscode/
+.idea/

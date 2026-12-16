@@ -8,9 +8,11 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
+    "@supabase/supabase-js": "^2.120.1",
     "@vercel/blob": "^2.4.0",
     "@vitejs/plugin-react": "^4.4.1",
     "lucide-react": "^0.468.0",

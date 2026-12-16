@@ -1,8 +1,11 @@
-
 import { useEffect, useRef, useState } from "react";
-  import { Capacitor } from "@capacitor/core";
+import { translate } from "./translations";
+import { Capacitor } from "@capacitor/core";
+import { supabase } from "./lib/supabase";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
+import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 import SplashScreen from "./components/SplashScreen";
+import Integrations from "./Integrations";
 import "./App.css";
   import ReactMarkdown from "react-markdown";
   import remarkGfm from "remark-gfm";
@@ -111,31 +114,34 @@ const API = (
     );
   }
 
-  function SettingsToggle({
-    label,
-    description,
-    checked,
-    onChange
-  }) {
-    return (
-      <div className="settings-row">
-        <div>
-          <strong>{label}</strong>
-          <p>{description}</p>
-        </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={checked}
-          className={`settings-switch ${checked ? "enabled" : ""}`}
-          onClick={() => onChange(!checked)}
-        >
-          <span />
-        </button>
+function SettingsToggle({
+  label,
+  description,
+  checked,
+  onChange,
+  t = (text) => text
+}) {
+  return (
+    <div className="settings-row">
+      <div>
+        <strong>{t(label)}</strong>
+        <p>{t(description)}</p>
       </div>
-    );
-  }
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        className={`settings-switch ${checked ? "enabled" : ""}`}
+        onClick={() => onChange(!checked)}
+      >
+        <span />
+      </button>
+    </div>
+  );
+}
+
 
   function App() {
 
@@ -143,45 +149,173 @@ const [showSplash, setShowSplash] = useState(true);
     const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
     const recognitionRef = useRef(null);
-    function toggleMicrophone() {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+// 8Berries Voice Assistant
+const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
+const [voiceAssistantStatus, setVoiceAssistantStatus] = useState("idle");
+const [voiceAssistantText, setVoiceAssistantText] = useState("");
+const [voiceAssistantTranscript, setVoiceAssistantTranscript] = useState("");
+const [voiceAssistantError, setVoiceAssistantError] = useState("");
+const [voiceAssistantMuted, setVoiceAssistantMuted] = useState(false);
 
-    if (!SpeechRecognition) {
-      alert("Speech recognition is not supported in this browser. Try Chrome.");
-      return;
+const assistantRecognitionRef = useRef(null);
+const assistantBusyRef = useRef(false);
+
+
+async function toggleMicrophone() {
+  // Stop the currently running microphone
+  if (isListening) {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await SpeechRecognition.stop();
+      } else {
+        recognitionRef.current?.stop();
+      }
+    } catch (error) {
+      console.error("Speech stop error:", error);
     }
 
-    if (isListening) {
-      recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setIsListening(false);
+    return;
+  }
+
+  try {
+    // ANDROID APK
+    if (Capacitor.isNativePlatform()) {
+      const permission = await SpeechRecognition.requestPermissions();
+
+      if (permission.speechRecognition !== "granted") {
+        alert("Please allow microphone permission.");
+        return;
+      }
+
+      const availability = await SpeechRecognition.available();
+
+      if (!availability.available) {
+        alert("Speech recognition is unavailable.");
+        return;
+      }
+
+      setIsListening(true);
+
+      const result = await SpeechRecognition.start({
+        language: "en-IN",
+        maxResults: 1,
+        prompt: "Speak your message",
+        partialResults: false,
+        popup: true
+      });
+
+      const transcript = result.matches?.[0]?.trim();
+
+      if (transcript) {
+        setInput((previous) =>
+          previous ? `${previous} ${transcript}` : transcript
+        );
+      }
+
       setIsListening(false);
       return;
     }
 
-    const recognition = new SpeechRecognition();
+    // WEBSITE - BROWSER MICROPHONE
+    if (!window.isSecureContext) {
+      throw new Error(
+        "Microphone requires HTTPS or localhost."
+      );
+    }
+
+    const BrowserSpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!BrowserSpeechRecognition) {
+      throw new Error(
+        "Speech recognition is not supported. Use Google Chrome."
+      );
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error(
+        "Browser microphone access is unavailable."
+      );
+    }
+
+    // Request microphone permission explicitly
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    // Release the permission-check stream
+    stream.getTracks().forEach((track) => track.stop());
+
+    const recognition = new BrowserSpeechRecognition();
 
     recognition.lang = "en-IN";
     recognition.continuous = false;
     recognition.interimResults = true;
 
-    recognition.onstart = () => setIsListening(true);
+    recognition.onstart = () => {
+      setIsListening(true);
+      console.log("8Berries microphone started");
+    };
 
     recognition.onresult = (event) => {
       let transcript = "";
 
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      for (
+        let i = event.resultIndex;
+        i < event.results.length;
+        i++
+      ) {
         transcript += event.results[i][0].transcript;
       }
 
-      setInput(transcript);
+      if (transcript.trim()) {
+        setInput(transcript.trim());
+      }
     };
 
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
+    recognition.onerror = (event) => {
+      console.error("Speech recognition error:", event.error);
+
+      const messages = {
+        "not-allowed": "Allow microphone access in Chrome site settings.",
+        "service-not-allowed": "Chrome speech recognition service is blocked.",
+        "no-speech": "No speech detected. Please try again.",
+        "audio-capture": "No microphone was detected.",
+        "network": "Speech recognition network error."
+      };
+
+      alert(
+        messages[event.error] ||
+        `Microphone error: ${event.error}`
+      );
+
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
 
     recognitionRef.current = recognition;
     recognition.start();
-    }
+
+  } catch (error) {
+    console.error("Microphone error:", error);
+
+    alert(
+      error?.message ||
+      "Could not start microphone. Check browser permissions."
+    );
+
+    setIsListening(false);
+    recognitionRef.current = null;
+  }
+}
 
 async function toggleVoicePlayback() {
   const latestAssistantMessage = [...messages]
@@ -248,6 +382,212 @@ async function toggleVoicePlayback() {
   }
 }
 
+async function speakVoiceAssistant(text) {
+  if (!text || voiceAssistantMuted) return;
+
+  try {
+    setVoiceAssistantStatus("speaking");
+    setIsSpeaking(true);
+
+    if (Capacitor.isNativePlatform()) {
+      await TextToSpeech.speak({
+        text,
+        lang: "en-IN",
+        rate: 1,
+        pitch: 1,
+        volume: 1
+      });
+    } else {
+      await new Promise((resolve, reject) => {
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-IN";
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.onend = resolve;
+        utterance.onerror = reject;
+
+        window.speechSynthesis.speak(utterance);
+      });
+    }
+  } catch (error) {
+    console.error("Voice error:", error);
+    setVoiceAssistantError("Unable to play voice response.");
+  } finally {
+    setIsSpeaking(false);
+    setVoiceAssistantStatus("idle");
+  }
+}
+
+async function processVoiceAssistantRequest(transcript) {
+  const prompt = transcript.trim();
+
+  if (!prompt || assistantBusyRef.current) return;
+
+  assistantBusyRef.current = true;
+
+  setVoiceAssistantTranscript(prompt);
+  setVoiceAssistantText("");
+  setVoiceAssistantError("");
+  setVoiceAssistantStatus("thinking");
+
+  try {
+    const reply = await sendMessage(prompt);
+
+    if (reply) {
+      await speakVoiceAssistant(reply);
+    }
+  } catch (error) {
+    console.error(error);
+    setVoiceAssistantError("Something went wrong.");
+  } finally {
+    assistantBusyRef.current = false;
+    setVoiceAssistantStatus("idle");
+  }
+}
+
+async function startVoiceAssistantListening() {
+  if (isListening || assistantBusyRef.current) return;
+
+  setVoiceAssistantError("");
+  setVoiceAssistantTranscript("");
+  setVoiceAssistantStatus("listening");
+
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const permission =
+        await SpeechRecognition.requestPermissions();
+
+      if (permission.speechRecognition !== "granted") {
+        throw new Error("Microphone permission denied.");
+      }
+
+      const availability = await SpeechRecognition.available();
+
+      if (!availability.available) {
+        throw new Error("Speech recognition unavailable.");
+      }
+
+      setIsListening(true);
+
+      const result = await SpeechRecognition.start({
+        language: "en-IN",
+        maxResults: 1,
+        prompt: "Speak to 8Berries",
+        partialResults: false,
+        popup: false
+      });
+
+      setIsListening(false);
+
+      const transcript = result.matches?.[0]?.trim();
+
+      if (transcript) {
+        await processVoiceAssistantRequest(transcript);
+      } else {
+        setVoiceAssistantStatus("idle");
+      }
+
+      return;
+    }
+
+    const BrowserSpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!BrowserSpeechRecognition) {
+      throw new Error("Speech recognition unsupported.");
+    }
+
+    const recognition = new BrowserSpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setVoiceAssistantStatus("listening");
+    };
+
+    recognition.onresult = async (event) => {
+      let transcript = "";
+
+      for (
+        let i = event.resultIndex;
+        i < event.results.length;
+        i++
+      ) {
+        transcript += event.results[i][0].transcript;
+      }
+
+      setVoiceAssistantTranscript(transcript.trim());
+
+      if (event.results[event.results.length - 1].isFinal) {
+        recognition.stop();
+        await processVoiceAssistantRequest(transcript);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setVoiceAssistantError(event.error);
+      setIsListening(false);
+      setVoiceAssistantStatus("idle");
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    assistantRecognitionRef.current = recognition;
+    recognition.start();
+
+  } catch (error) {
+    console.error("Microphone error:", error);
+
+    setIsListening(false);
+    setVoiceAssistantStatus("idle");
+    setVoiceAssistantError(error.message);
+  }
+}
+
+async function stopVoiceAssistantAudio() {
+  try {
+if (Capacitor.isNativePlatform()) {
+  if (isSpeaking) {
+    await TextToSpeech.stop();
+  }
+
+  if (isListening) {
+    await SpeechRecognition.stop().catch(() => {});
+  }
+} else {
+  if (isSpeaking) {
+    window.speechSynthesis?.cancel();
+  }
+
+  if (isListening) {
+    assistantRecognitionRef.current?.stop();
+  }
+}
+  } catch (error) {
+    console.error(error);
+  }
+
+  setIsListening(false);
+  setIsSpeaking(false);
+  setVoiceAssistantStatus("idle");
+}
+
+async function submitVoiceAssistantText() {
+  const prompt = voiceAssistantText.trim();
+
+  if (!prompt || loading || assistantBusyRef.current) return;
+
+  await processVoiceAssistantRequest(prompt);
+}
+
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     return typeof window !== "undefined" && window.innerWidth > 700;
   });
@@ -303,7 +643,23 @@ async function toggleVoicePlayback() {
       };
     }
   });
+// Central translation helper for the selected app language.
+const t = (text) =>
+  translate(text, appSettings.language || "English");
 
+// Update the browser language metadata.
+useEffect(() => {
+  const languageCodes = {
+    English: "en",
+    Hindi: "hi",
+    Kannada: "kn",
+    Spanish: "es",
+    French: "fr"
+  };
+
+  document.documentElement.lang =
+    languageCodes[appSettings.language] || "en";
+}, [appSettings.language]);
   function updateAppSetting(key, value) {
     setAppSettings((previous) => {
       const updated = { ...previous, [key]: value };
@@ -316,6 +672,67 @@ async function toggleVoicePlayback() {
       return updated;
     });
   }
+
+useEffect(() => {
+  let mounted = true;
+
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      console.error("Session loading failed:", error.message);
+      return;
+    }
+
+    if (mounted) {
+      setAuthUser(data.session?.user ?? null);
+    }
+  });
+
+  const {
+    data: { subscription }
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    setAuthUser(session?.user ?? null);
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
+
+// Apply Dark, Light or System theme across the application.
+useEffect(() => {
+  const media = window.matchMedia(
+    "(prefers-color-scheme: light)"
+  );
+
+  const applyTheme = () => {
+    const selectedTheme = appSettings.theme || "dark";
+
+    const effectiveTheme =
+      selectedTheme === "system"
+        ? media.matches
+          ? "light"
+          : "dark"
+        : selectedTheme;
+
+    document.documentElement.setAttribute(
+      "data-theme",
+      effectiveTheme
+    );
+
+    document.documentElement.style.colorScheme =
+      effectiveTheme;
+  };
+
+  applyTheme();
+
+  // Update automatically when Windows appearance changes.
+  media.addEventListener("change", applyTheme);
+
+  return () => {
+    media.removeEventListener("change", applyTheme);
+  };
+}, [appSettings.theme]);
 
     const [projects, setProjects] = useState([]);
     const [projectToDelete, setProjectToDelete] = useState(null);
@@ -728,8 +1145,6 @@ useEffect(() => {
     }
   }, [activePage]);
     
-
-
   async function loadModels() {
     try {
       setError("");
@@ -1388,15 +1803,48 @@ function handleFileSelection(event) {
     );
   }
 
-async function sendMessage() {
-    const text = input.trim();
+function buildPersonalizationPrompt() {
+  const styleInstructions = {
+    concise:
+      "Keep answers concise and direct. Prioritize essential information and avoid unnecessary explanations.",
 
-    if ((!text && selectedFiles.length === 0) || loading) return;
+    balanced:
+      "Give clear, well-structured answers with enough explanation, examples and practical details.",
 
-    if (!model) {
-      setError("Select a model before sending a message.");
-      return;
-    }
+    detailed:
+      "Give comprehensive answers with step-by-step explanations, examples, technical details and relevant considerations."
+  };
+
+  const responseStyle =
+    styleInstructions[appSettings.responseStyle] ||
+    styleInstructions.balanced;
+
+  const customInstructions =
+    (appSettings.customInstructions || "").trim();
+
+  return [
+    "USER PERSONALIZATION SETTINGS:",
+    `Response style: ${appSettings.responseStyle || "balanced"}.`,
+    responseStyle,
+    customInstructions
+      ? `Additional user instructions:\n${customInstructions}`
+      : ""
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+async function sendMessage(overrideText) {
+  const text = (
+    typeof overrideText === "string" ? overrideText : input
+  ).trim();
+
+  if ((!text && selectedFiles.length === 0) || loading) return null;
+
+  if (!model) {
+    setError("Select a model before sending a message.");
+    return null;
+  }
 
     const attachmentNames = selectedFiles.map((file) => file.name);
 const filesToSend = [...selectedFiles];
@@ -1411,12 +1859,7 @@ const imageAttachments = filesToSend
     preview: URL.createObjectURL(file),
     type: file.type
   }));
-    const userMessage = [
-      text,
-      attachmentNames.length
-        ? `\n\nAttached files: ${attachmentNames.join(", ")}`
-        : ""
-    ].join("");
+const userMessage = text;
 
     let chatId = activeChatId;
     let currentMessages = messages;
@@ -1484,7 +1927,20 @@ if (filesToSend.length > 0) {
     "instruction",
     text || "Analyse these files and tell me what I should do next."
   );
+formData.append(
+  "response_style",
+  appSettings.responseStyle
+);
 
+formData.append(
+  "custom_instructions",
+  appSettings.customInstructions || ""
+);
+
+formData.append(
+  "system_instruction",
+  buildPersonalizationPrompt()
+);
   formData.append("model", model);
 
   response = await fetch(`${API}/api/features/analyze`, {
@@ -1500,12 +1956,18 @@ response = await fetch(`${API}/api/agent`, {
     "Content-Type": "application/json"
   },
   signal: controller.signal,
-  body: JSON.stringify({
-    messages: updatedMessages,
-    model,
-    allow_file_changes: allowWrites,
-    allow_checks: allowChecks
-  })
+
+body: JSON.stringify({
+  messages: updatedMessages,
+  model,
+  allow_file_changes: allowWrites,
+  allow_checks: allowChecks,
+
+  response_style: appSettings.responseStyle,
+  custom_instructions: appSettings.customInstructions,
+  system_instruction: buildPersonalizationPrompt()
+})
+
 });
 }
 
@@ -1530,11 +1992,16 @@ response = await fetch(`${API}/api/agent`, {
             : chat
         )
       );
+if (selectedFiles.length > 0) {
+  setSelectedFiles([]);
+  setFileError("");
+}
 
-      if (selectedFiles.length > 0) {
-      setSelectedFiles([]);
-      setFileError("");
-      }
+const assistantReply =
+  finalMessages[finalMessages.length - 1].content;
+
+return assistantReply;
+  return null;
 } catch (err) {
   console.error("Message sending failed:", err);
 
@@ -2121,7 +2588,6 @@ function stopGeneration() {
                     Open integrations →
                   </button>
                 )}
-
               {activePage === "model-playground" &&
                 index === 0 && (
                   <button
@@ -3086,161 +3552,87 @@ function stopGeneration() {
       </section>
     );
   }
+function renderIntegrations() {
+  return <Integrations />;
+}
 
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  setAuthError("");
 
-  function renderIntegrations() {
-    const integrations = [
-      {
-        name: "GitHub",
-        description: "Manage repositories, commits and pull requests.",
-        icon: "⌘",
-        status: "Not connected",
-        type: "warning"
-      },
-      {
-        name: "Databases",
-        description: "Connect PostgreSQL, MySQL and MongoDB.",
-        icon: "▦",
-        status: "Available to configure",
-        type: "neutral"
-      },
-      {
-        name: "Cloud & Deployment",
-        description: "Connect Vercel, Render and cloud services.",
-        icon: "☁",
-        status: "Coming soon",
-        type: "neutral"
-      },
-      {
-        name: "Development Tools",
-        description: "Access your local workspace, terminal and Git.",
-        icon: "⌘",
-        status: "Local workspace",
-        type: "success"
-      }
-    ];
+  const email = authForm.email.trim().toLowerCase();
+  const password = authForm.password;
 
-    return (
-      <section className="page-content integrations-page">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">DEVELOPER ECOSYSTEM</p>
-            <h1>Integrations</h1>
-            <p>
-              Connect your development tools and services
-              to your 8Berries workspace.
-            </p>
-          </div>
-        </div>
-
-        <div className="integration-overview">
-          <div>
-            <span className="eyebrow">WORKSPACE CONNECTIONS</span>
-            <h2>Your development ecosystem</h2>
-            <p>
-              Manage the services and tools used by your AI agents.
-            </p>
-          </div>
-          <div className="integration-overview-icon">⌘</div>
-        </div>
-
-        <div className="integration-grid">
-          {integrations.map((item) => (
-            <article className="integration-card-new" key={item.name}>
-              <div className="integration-card-top">
-                <div className="integration-icon-new">
-                  {item.icon}
-                </div>
-                <span className={`integration-status ${item.type}`}>
-                  {item.status}
-                </span>
-              </div>
-
-              <h3>{item.name}</h3>
-              <p>{item.description}</p>
-            </article>
-          ))}
-        </div>
-
-        <div className="provider-settings">
-          <div>
-            <p className="eyebrow">AI CONFIGURATION</p>
-            <h2>AI providers and model routing</h2>
-            <p>
-              Configure your AI provider credentials and
-              choose which models your agents can use.
-            </p>
-          </div>
-          <div className="provider-settings-icon">✦</div>
-        </div>
-      </section>
-    );
+  if (!email || !password) {
+    setAuthError("Enter your email and password.");
+    return;
   }
 
-  async function handleAuthSubmit(event) {
-    event.preventDefault();
-    setAuthError("");
+  if (authMode === "signup" && !authForm.name.trim()) {
+    setAuthError("Enter your name.");
+    return;
+  }
 
-    if (!authForm.email.trim() || !authForm.password) {
-      setAuthError("Enter your email and password.");
-      return;
-    }
+  setAuthLoading(true);
 
-    if (authMode === "signup" && !authForm.name.trim()) {
-      setAuthError("Enter your name.");
-      return;
-    }
+  try {
+    let result;
 
-    setAuthLoading(true);
-
-    try {
-      const endpoint =
-        authMode === "signup"
-          ? "/api/auth/register"
-          : "/api/auth/login";
-
-      const response = await fetch(`${API}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(authMode === "signup"
-          ? {
-              name: authForm.name.trim(),
-              email: authForm.email.trim(),
-              password: authForm.password
-            }
-          : {
-              email: authForm.email.trim(),
-              password: authForm.password
-            })
+    if (authMode === "signup") {
+      result = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: authForm.name.trim()
+          }
+        }
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Authentication failed.");
-      }
-
-      if (!data.access_token || !data.user) {
-        throw new Error("The authentication server returned an invalid response.");
-      }
-
-      localStorage.setItem("8berries_access_token", data.access_token);
-      setAuthUser(data.user);
-      setActivePage("chat");
-      setAuthForm({ name: "", email: "", password: "" });
-    } catch (error) {
-      setAuthError(error.message);
-    } finally {
-      setAuthLoading(false);
+    } else {
+      result = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
     }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    if (authMode === "signup" && !result.data.session) {
+      setAuthError(
+        "Account created. Check your email to confirm your account before logging in."
+      );
+      setAuthForm({ name: "", email, password: "" });
+      return;
+    }
+
+    setAuthUser(result.data.user);
+    setActivePage("chat");
+    setAuthForm({ name: "", email: "", password: "" });
+
+  } catch (error) {
+    setAuthError(error.message || "Authentication failed.");
+  } finally {
+    setAuthLoading(false);
+  }
+}
+
+
+async function logoutAccount() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    console.error("Logout failed:", error.message);
+    setAuthError(error.message);
+    return;
   }
 
-  function logoutAccount() {
-    localStorage.removeItem("8berries_access_token");
-    setAuthUser(null);
-    setShowAccountMenu(false);
-    setActivePage("chat");
-  }
+  setAuthUser(null);
+  setShowAccountMenu(false);
+  setActivePage("chat");
+}
+
 
   return (
     <div className={`app ${sidebarOpen ? "mobile-sidebar-open" : "sidebar-collapsed"}`}>
@@ -3363,7 +3755,7 @@ function stopGeneration() {
           onClick={() => navigate(page)}
         >
           <span>{icon}</span>
-          <span>{label}</span>
+          <span>{t(label)}</span>
         </button>
       ))}
     </div>
@@ -4150,7 +4542,7 @@ const maxSize = 15 * 1024 * 1024;
     type="button"
     className={`composer-mic ${isListening ? "active" : ""}`}
     title={isListening ? "Stop voice input" : "Start voice input"}
-    onClick={toggleMicrophone}
+    onClick={() => setVoiceAssistantOpen(true)}
   >
     <svg viewBox="0 0 24 24" width="24" height="24"
       fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -4419,18 +4811,18 @@ const maxSize = 15 * 1024 * 1024;
               ["data", "▤", "Data controls"],
               ["privacy", "♧", "Privacy"],
               ["about", "ⓘ", "About"]
-            ].map(([id, icon, label]) => (
-              <button
-                key={id}
-                className={`settings-nav-item ${
-                  settingsTab === id ? "active" : ""
-                }`}
-                onClick={() => setSettingsTab(id)}
-              >
-                <span>{icon}</span>
-                {label}
-              </button>
-            ))}
+].map(([id, icon, label]) => (
+  <button
+    key={id}
+    className={`settings-nav-item ${
+      settingsTab === id ? "active" : ""
+    }`}
+    onClick={() => setSettingsTab(id)}
+  >
+    <span>{icon}</span>
+    {t(label)}
+  </button>
+))}
 
             {authUser && (
               <div className="settings-user">
@@ -5392,6 +5784,118 @@ const maxSize = 15 * 1024 * 1024;
               </div>
             </form>
           )}
+
+{voiceAssistantOpen && (
+  <section className="voice-assistant-overlay">
+    <div
+      className="voice-assistant-backdrop"
+      onClick={() => setVoiceAssistantOpen(false)}
+    />
+
+    <div className="voice-assistant-panel">
+
+      <div className="voice-assistant-header">
+        <div>
+          <span>8BERRIES 2.0</span>
+          <h2>AI Voice Assistant</h2>
+        </div>
+
+        <button onClick={() => setVoiceAssistantOpen(false)}>
+          ×
+        </button>
+      </div>
+
+      <div className={`voice-assistant-orb ${voiceAssistantStatus}`}>
+        <div className="voice-assistant-orb-core">✦</div>
+      </div>
+
+      <h3 className="voice-assistant-state">
+        {voiceAssistantStatus === "listening"
+          ? "Listening..."
+          : voiceAssistantStatus === "thinking"
+          ? "Thinking..."
+          : voiceAssistantStatus === "speaking"
+          ? "Speaking..."
+          : "Ready"}
+      </h3>
+
+      {voiceAssistantTranscript && (
+        <p className="voice-assistant-transcript">
+          You: {voiceAssistantTranscript}
+        </p>
+      )}
+
+      {voiceAssistantError && (
+        <p className="voice-assistant-error">
+          {voiceAssistantError}
+        </p>
+      )}
+
+      <form
+        className="voice-assistant-input"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitVoiceAssistantText();
+        }}
+      >
+        <input
+          value={voiceAssistantText}
+          onChange={(event) =>
+            setVoiceAssistantText(event.target.value)
+          }
+          placeholder="Ask 8Berries anything..."
+        />
+
+        <button type="submit" disabled={!voiceAssistantText.trim()}>
+          Send
+        </button>
+      </form>
+
+      <div className="voice-assistant-controls">
+        <button
+          onClick={
+            isListening
+              ? stopVoiceAssistantAudio
+              : startVoiceAssistantListening
+          }
+          disabled={
+            loading ||
+            voiceAssistantStatus === "thinking" ||
+            voiceAssistantStatus === "speaking"
+          }
+        >
+          {isListening ? "Stop listening" : "🎙 Talk"}
+        </button>
+
+        <button
+          onClick={() => {
+            const next = !voiceAssistantMuted;
+            setVoiceAssistantMuted(next);
+            if (next) stopVoiceAssistantAudio();
+          }}
+        >
+          {voiceAssistantMuted ? "Unmute" : "Mute"}
+        </button>
+
+        {(isSpeaking || isListening) && (
+          <button onClick={stopVoiceAssistantAudio}>
+            Stop
+          </button>
+        )}
+      </div>
+
+    </div>
+  </section>
+)}
+
+<button
+  className="voice-assistant-launcher"
+  onClick={() => setVoiceAssistantOpen(true)}
+  title="Talk to 8Berries"
+>
+  ✦
+  <small>AI</small>
+</button>
 
           {chatDialog.type === "success" && (
             <div className="dialog-actions">
