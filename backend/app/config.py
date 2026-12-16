@@ -4,6 +4,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "")
 
 IS_VERCEL = os.getenv("VERCEL") == "1"
 
@@ -38,6 +40,8 @@ EXTRA_ORIGINS = [
 ]
 
 CONFIG = {
+        "supabase_url": SUPABASE_URL,
+    "supabase_anon_key": SUPABASE_ANON_KEY,
     "provider": "gemini",
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
         # Image generation providers

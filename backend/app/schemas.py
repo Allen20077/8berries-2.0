@@ -109,6 +109,8 @@ class ScheduledTaskStatus(BaseModel):
 class Message(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+    attachments: list[dict[str, Any]] = Field(default_factory=list)
+
 
 class AgentRequest(BaseModel):
     messages: list[Message]

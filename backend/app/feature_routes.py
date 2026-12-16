@@ -4,6 +4,7 @@ import json
 import logging
 import uuid
 from pathlib import Path
+from fastapi import Depends
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -25,7 +26,7 @@ UPLOAD_DIR = Path(CONFIG["workspace"]).resolve() / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_FILE_SIZE = 15 * 1024 * 1024
-MAX_TOTAL_TEXT = 120_000
+MAX_TOTAL_TEXT = 300_000
 
 ALLOWED_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".webp",
@@ -238,7 +239,33 @@ async def upload_file(file: UploadFile = File(...)):
         "size": len(content),
         "message": "File uploaded successfully."
     }
+# ==========================================
+# GET AN UPLOADED FILE BY ID
+# ==========================================
 
+@router.get("/upload/{file_id}")
+async def get_uploaded_file(file_id: str):
+    if not file_id.isalnum():
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file ID."
+        )
+
+    matches = list(UPLOAD_DIR.glob(f"{file_id}.*"))
+
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail="Uploaded file not found."
+        )
+
+    path = matches[0]
+
+    return {
+        "id": file_id,
+        "name": path.name,
+        "size": path.stat().st_size
+    }
 
 # ==========================================
 # 2. ANALYSE MULTIPLE FILES WITH GEMINI
@@ -334,10 +361,18 @@ async def analyze_files(
             if remaining <= 0:
                 raise HTTPException(
                     status_code=413,
-                    detail="Extracted file content exceeds the analysis limit."
+                    detail="Analysis text limit reached. Split your files into smaller batches."
                 )
 
-            extracted = extracted[:remaining]
+            if len(extracted) > remaining:
+                raise HTTPException(
+                    status_code=413,
+                    detail=(
+                        f"Analysis text limit of {MAX_TOTAL_TEXT:,} characters "
+                        "exceeded. Split your files into smaller batches."
+                    )
+                )
+
             total_text += len(extracted)
 
             prompt_parts.append(
@@ -346,7 +381,6 @@ async def analyze_files(
                 f"===== END FILE: {filename} ====="
             )
 
-   
     analysis_prompt = f"""
 You are 8Berries, an intelligent, capable AI assistant.
 
